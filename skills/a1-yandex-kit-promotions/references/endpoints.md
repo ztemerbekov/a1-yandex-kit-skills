@@ -2,7 +2,7 @@
 
 # A1 Yandex KIT — Promotions — endpoints
 
-## Endpoints (39 operations)
+## Endpoints (50 operations)
 
 ### Скидки
 
@@ -62,3 +62,19 @@
 | GET | `/v1/gifts/{id}/variants` | `GetGiftVariants` | Получение идентификаторов товаров подарка |
 | POST | `/v1/gifts/{id}/variants` | `AddGiftVariants` | Добавление товаров в подарок |
 | DELETE | `/v1/gifts/{id}/variants` | `RemoveGiftVariants` | Удаление товаров из подарка |
+
+### Наборы
+
+| Method | Path | OperationId | Summary (RU) |
+| --- | --- | --- | --- |
+| GET | `/v1/bundles` | `GetBundles` | Получение списка наборов |
+| POST | `/v1/bundles` | `CreateBundle` | Создание набора |
+| GET | `/v1/bundles/{id}` | `GetBundleById` | Получение набора по ID |
+| PATCH | `/v1/bundles/{id}` | `UpdateBundle` | Обновление набора |
+| POST | `/v1/bundles/{id}/archive` | `ArchiveBundle` | Архивация набора |
+| POST | `/v1/bundles/{id}/unarchive` | `UnarchiveBundle` | Восстановление набора |
+| GET | `/v1/bundles/{id}/components/{component_id}/cards` | `GetBundleComponentCardIDs` | Получение карточек товаров компонента набора |
+| GET | `/v1/bundles/{id}/components/{component_id}/categories` | `GetBundleComponentCategoryIDs` | Получение категорий компонента набора |
+| GET | `/v1/bundles/{id}/components/{component_id}/collections` | `GetBundleComponentCollectionIDs` | Получение коллекций компонента набора |
+| POST | `/v1/bundles/{id}/components/{component_id}/objects/add` | `AddBundleComponentObjects` | Добавление объектов в компонент набора |
+| POST | `/v1/bundles/{id}/components/{component_id}/objects/remove` | `RemoveBundleComponentObjects` | Удаление объектов из компонента набора |

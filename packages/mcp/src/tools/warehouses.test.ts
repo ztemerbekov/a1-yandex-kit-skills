@@ -62,6 +62,12 @@ test("list_warehouses clamps per_page to 100 and defaults status to ACTIVE", asy
   assert.deepEqual(url.searchParams.getAll("status"), ["ACTIVE"]);
 });
 
+test("list_warehouses sends has_enabled_deliveries=false instead of dropping it", async () => {
+  const { calls, mcp } = await setup({ warehouses: [], total_count: 0 });
+  await mcp.callTool({ name: "list_warehouses", arguments: { has_enabled_deliveries: false } });
+  assert.equal(new URL(calls[0]!.url).searchParams.get("has_enabled_deliveries"), "false");
+});
+
 test("list_warehouses all=true fetches via listAll keeping the status filter", async () => {
   const { calls, mcp } = await setup({ warehouses: [{ id: "w1" }], total_count: 1 });
   const res = await mcp.callTool({

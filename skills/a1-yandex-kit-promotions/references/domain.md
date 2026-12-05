@@ -10,15 +10,42 @@ gifts to variants via `POST`/`DELETE /v1/gifts/{id}/variants`. Промокод�
 Группы промокодов are separate models: a promocode is one standalone code, while a
 group holds the discount rules plus its codes — type `SINGLE` (one shared code) or
 `MULTIPLE` (single-use coupon codes managed via
-`/v1/promocode_groups/{group_id}/codes`). End-of-life differs per kind — **only
-discounts can be archived** (`ArchiveDiscount`/`UnarchiveDiscount`, status
+`/v1/promocode_groups/{group_id}/codes`). Both promocodes and groups carry
+`subscribed_only` (only buyers subscribed to the store's promotional emails may use the
+code; default `false`) and `show_in_cart` (offer the code among the cart's suggestions;
+defaults to `show_in_pdp`). End-of-life differs per kind — **only
+discounts and bundles can be archived** (`ArchiveDiscount`/`UnarchiveDiscount`, status
 `ACTIVE`/`INACTIVE`/`ARCHIVED`; archived discounts stop applying but stay
-restorable). Promocodes and gifts have no archive endpoints and only two statuses,
+restorable; bundles below). Promocodes and gifts have no archive endpoints and only two statuses,
 `ACTIVE`/`INACTIVE` — pause them by PATCHing `status` to `INACTIVE` via
 `UpdatePromocode`/`UpdateGift`. Promocode groups also report `ACTIVE`/`INACTIVE`,
 but `UpdatePromocodeGroup` is a full PUT replace with **no `status` field** — every
 field is required, so resend the current values when changing anything. `DeleteGift`
 removes a gift **permanently**, with no restore — prefer deactivation;
 `DeletePromocodeGroup` likewise permanently deletes the group **with all its codes**.
+
+Bundles (наборы, `/v1/bundles`) give a percent `discount` (integer 1-99) on products
+bought together. `CreateBundle` creates the bundle **with its components** in one call:
+each component has a `component_type` — `ALL` (the whole catalog),
+`CATEGORIES_AND_COLLECTIONS` or `PRODUCT_CARDS` — plus `display_sequence` and an
+optional `min_sum`; `type` is `SINGLE_COMPONENT` (several units of one component, see
+`quantity`) or `MULTI_COMPONENT` (two or more components). The spec leaves `min_sum`
+and `quantity` undocumented; in the cabinet a bundle's condition is a minimum cart amount
+of its products or a number of items. Components are created **empty**: bind objects per
+component via `/v1/bundles/{id}/components/{component_id}/objects/add` and
+`.../objects/remove` (up to 500 IDs per request; `product_card_ids` — the variant's
+`product_card_id`, never a product or variant id — for `PRODUCT_CARDS`, categories and
+collections for `CATEGORIES_AND_COLLECTIONS`, never both in one request) and read them
+back from `.../cards`, `.../categories` and `.../collections`. A `PRODUCT_CARDS` or
+`CATEGORIES_AND_COLLECTIONS` component with nothing bound matches no products, so create
+the bundle `INACTIVE`, bind, verify, then activate. `discount_mode` decides stacking:
+`SUM_WITH_ANOTHER_DISCOUNT` applies the bundle discount on top of other discounts,
+`DONT_SUM_WITH_ANOTHER_DISCOUNT` to the price without them. `UpdateBundle` is a plain
+JSON PATCH and leaves bound objects alone; a `components` item carries no id, so sending
+`components` describes the list anew — re-read the bundle and re-bind if the component IDs
+changed. Statuses are `ACTIVE`/`INACTIVE`/`ARCHIVED`: `ArchiveBundle` archives,
+`UnarchiveBundle` brings the bundle back as `INACTIVE` (activate it with a PATCH), and
+there is no delete. `GetBundles` without a `status` filter omits archived bundles.
+`usage_count` counts discount applications — two bundles in one order count twice.
 
 For authentication (`Authorization: Bearer <token>`), the base URL (`https://api.kit.yandex.net`, all paths under `/v1/`), the 3 rps rate limit and the `{code, message, trace_id}` error contract, see the `a1-yandex-kit` skill. Its Boundaries section also maps what the public API cannot do at all (refunds, reviews, feed import, acquiring setup) and where in the cabinet to send the owner instead.

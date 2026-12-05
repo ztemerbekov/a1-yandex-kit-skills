@@ -12,6 +12,12 @@ live in the catalog domain), read the permanent catalog-feed links
 Yandex Tovary), and maintain SEO
 redirects and blog/news posts.
 
+`ArchiveWarehouse` is the cabinet's «Удалить склад»: besides the `ARCHIVED` status it
+switches off every shipping method of the warehouse, and `UnarchiveWarehouse` does not
+switch them back on — the owner sets them up again in the cabinet. `ACTIVE` therefore
+means «not deleted», not «ships orders»: `has_enabled_deliveries` (on every warehouse and
+as a `GetWarehouses` filter) tells whether a delivery service, own delivery or pickup is on.
+
 Alerts are the store's system-problem feed: `GET /v1/alerts` **requires** a status filter
 (`ACTIVE`/`RESOLVED`) and returns `CRITICAL` before `WARNING`, newest first within a
 severity. Only `WARNING` alerts can be closed by hand via

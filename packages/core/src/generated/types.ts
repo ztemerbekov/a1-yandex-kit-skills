@@ -460,6 +460,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/bulk_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Массовое создание продуктов
+         * @description Создает до 50 продуктов за запрос. Ошибка одного элемента не отменяет создание остальных.
+         *     Каждый повторный запрос создает новые продукты для успешно обработанных элементов.
+         */
+        post: operations["BulkCreateProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/products/{id}": {
         parameters: {
             query?: never;
@@ -619,6 +640,28 @@ export interface paths {
          *     Добавьте товар в существующий продукт. Для этого в `product_id` укажите идентификатор продукта, который создали через POST /v1/products. Задайте категории на уровне продукта.
          */
         post: operations["CreateVariant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/variants/bulk_create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Массовое создание товаров
+         * @description Создает до 50 товаров за запрос. Для каждого элемента укажите идентификатор существующего продукта.
+         *     Ошибка одного элемента не отменяет создание остальных.
+         *     Каждый повторный запрос создает новые товары для успешно обработанных элементов.
+         */
+        post: operations["BulkCreateVariants"];
         delete?: never;
         options?: never;
         head?: never;
@@ -980,7 +1023,9 @@ export interface paths {
         /**
          * Архивирование склада
          * @description Архивирует склад, меняя его статус на `ARCHIVED`.
+         *     Соответствует действию **Удалить склад** в личном кабинете.
          *     Склад не удаляется физически, а становится недоступным для использования.
+         *     Все способы отгрузки склада отключаются.
          */
         post: operations["ArchiveWarehouse"];
         delete?: never;
@@ -1004,6 +1049,7 @@ export interface paths {
          * Восстановление склада из архива
          * @description Восстанавливает архивированный склад, меняя его статус с `ARCHIVED` на `ACTIVE`.
          *     После восстановления склад можно будет использовать для хранения товаров.
+         *     Способы отгрузки не включаются автоматически: их необходимо настроить в личном кабинете.
          */
         post: operations["UnarchiveWarehouse"];
         delete?: never;
@@ -1374,7 +1420,7 @@ export interface paths {
          *     {% note info %}
          *
          *     Ссылки на ярлыки подписаны и действуют ограниченное время. Момент истечения срока указан в поле `expires_at`.
-         *     Не храните ссылку — получите новую сделав повторный запрос.
+         *     Не храните ссылку — получите новую, выполнив повторный запрос.
          *
          *     {% endnote %}
          */
@@ -2008,6 +2054,220 @@ export interface paths {
          * @description Удаляет товары или категории из скидки. Максимальное количество объектов — 500.
          */
         post: operations["RemoveDiscountObjects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bundles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Получение списка наборов
+         * @description Возвращает список наборов магазина с пагинацией.
+         */
+        get: operations["GetBundles"];
+        put?: never;
+        /**
+         * Создание набора
+         * @description Создает набор вместе с его компонентами. В ответе возвращает созданный набор
+         *     с идентификаторами набора и компонентов. Карточки товаров, категории и коллекции добавляются
+         *     к компонентам после создания набора методом `objects/add`.
+         */
+        post: operations["CreateBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bundles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получение набора по ID
+         * @description Возвращает набор по идентификатору.
+         */
+        get: operations["GetBundleById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Обновление набора
+         * @description Обновляет параметры набора. Карточки, категории и коллекции компонентов изменяются
+         *     отдельными методами `objects/add` и `objects/remove`.
+         */
+        patch: operations["UpdateBundle"];
+        trace?: never;
+    };
+    "/v1/bundles/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Архивация набора
+         * @description Переводит набор в статус `ARCHIVED`.
+         */
+        post: operations["ArchiveBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bundles/{id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Восстановление набора
+         * @description Переводит архивный набор в статус `INACTIVE`.
+         */
+        post: operations["UnarchiveBundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bundles/{id}/components/{component_id}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получение карточек товаров компонента набора
+         * @description Возвращает идентификаторы карточек для компонента с `component_type = PRODUCT_CARDS`.
+         */
+        get: operations["GetBundleComponentCardIDs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bundles/{id}/components/{component_id}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получение категорий компонента набора
+         * @description Возвращает идентификаторы категорий для компонента с `component_type = CATEGORIES_AND_COLLECTIONS`.
+         */
+        get: operations["GetBundleComponentCategoryIDs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bundles/{id}/components/{component_id}/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получение коллекций компонента набора
+         * @description Возвращает идентификаторы коллекций для компонента с `component_type = CATEGORIES_AND_COLLECTIONS`.
+         */
+        get: operations["GetBundleComponentCollectionIDs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bundles/{id}/components/{component_id}/objects/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Добавление объектов в компонент набора
+         * @description Добавляет карточки, категории или коллекции в компонент набора. Лимит на количество объектов в запросе — 500.
+         *     Для `PRODUCT_CARDS` передавайте только карточки, для `CATEGORIES_AND_COLLECTIONS` — категории и коллекции.
+         */
+        post: operations["AddBundleComponentObjects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bundles/{id}/components/{component_id}/objects/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Удаление объектов из компонента набора
+         * @description Удаляет карточки, категории или коллекции из компонента набора. Лимит на количество объектов в запросе — 500.
+         *     Для `PRODUCT_CARDS` передавайте только карточки, для `CATEGORIES_AND_COLLECTIONS` — категории и коллекции.
+         */
+        post: operations["RemoveBundleComponentObjects"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3130,6 +3390,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BulkCreateProductsRequest: {
+            items: components["schemas"]["CreateProductRequest"][];
+        };
+        BulkCreateVariantsRequest: {
+            items: components["schemas"]["CreateVariantRequest"][];
+        };
+        BulkCatalogCreateResponse: {
+            items: components["schemas"]["BulkCatalogCreateResult"][];
+        };
+        /** @description Содержит id созданного объекта или ошибку обработки элемента. */
+        BulkCatalogCreateResult: {
+            /**
+             * Format: uuid
+             * @description Идентификатор созданного продукта или товара.
+             */
+            id?: string;
+            error?: components["schemas"]["Error"];
+        };
         Error: {
             /** @example VALIDATION_ERROR */
             code: string;
@@ -3408,7 +3686,9 @@ export interface components {
          */
         WarehouseID: string;
         /**
-         * @description Статус склада.
+         * @description Статус склада:
+         *     * `ACTIVE` — склад не удален;
+         *     * `ARCHIVED` — склад удален.
          * @enum {string}
          */
         WarehouseStatus: "ACTIVE" | "ARCHIVED";
@@ -3425,6 +3705,8 @@ export interface components {
              */
             title: string;
             status: components["schemas"]["WarehouseStatus"];
+            /** @description Включен ли хотя бы один способ отгрузки — служба доставки, собственная доставка или самовывоз. */
+            has_enabled_deliveries: boolean;
         };
         /** @description Список складов. */
         WarehouseCollection: {
@@ -4178,8 +4460,9 @@ export interface components {
              */
             barcode: string;
             /**
-             * @description URL-идентификатор товара.
-             * @example iphone-15-pro-black
+             * @deprecated
+             * @description Устаревшее поле. Содержит слаг карточки, а не собственный слаг варианта.
+             * @example iphone-15-pro
              */
             slug: string;
             /**
@@ -4363,7 +4646,12 @@ export interface components {
              *     Чтобы добавить видео, сначала загрузите хотя бы одно изображение и включите его в тот же запрос — иначе система выдаст ошибку.
              */
             stocks?: components["schemas"]["VariantStock"][];
-            /** @description Изображения и видео. При обновлении заменяет все существующие значения. */
+            /**
+             * @description При обновлении все существующие значения заменяются.
+             *     Чтобы добавить видео, передайте в том же списке изображения товара.
+             *     Запрос только с видео завершится ошибкой:
+             *     «Перед добавлением видео необходимо добавить хотя бы одно изображение».
+             */
             media?: components["schemas"]["VariantMedia"][];
             pricing?: components["schemas"]["VariantPricingRequest"];
             /**
@@ -4663,10 +4951,10 @@ export interface components {
          */
         SkippedOrderDeliveryLabelReason: "SELF_PICKUP" | "DELIVERY_NOT_CREATED" | "SERVICE_NOT_SUPPORTED" | "FORMAT_NOT_SUPPORTED" | "GENERATION_FAILED";
         /**
-         * @description Размер ярлыка доставки в миллиметрах.
-         * @enum {string}
+         * @description Идентификатор формата этикетки.
+         * @example 210x297
          */
-        DeliveryLabelFormatType: "210x297" | "148x210" | "105x148" | "100x150" | "74x105" | "75x120" | "120x75" | "58x60" | "58x40";
+        DeliveryLabelFormatType: string;
         /**
          * @description Как служба доставки работает с размерами ярлыков:
          *     - `EXPLICIT_FORMATS` — размер можно выбрать из `formats`.
@@ -5181,16 +5469,16 @@ export interface components {
             registered_at: string;
             /**
              * Format: date-time
-             * @description Дата и время последнего обновления клиента.
-             * @example 2020-01-02T00:00:00Z
-             */
-            updated_at: string;
-            /**
-             * Format: date-time
              * @description Дата и время создания клиента в магазине. Может быть раньше `registered_at`.
              * @example 2019-12-31T00:00:00Z
              */
             created_at: string;
+            /**
+             * Format: date-time
+             * @description Дата и время последнего обновления клиента.
+             * @example 2020-01-02T00:00:00Z
+             */
+            updated_at: string;
             /**
              * @description Количество завершенных заказов клиента.
              * @example 10
@@ -5335,6 +5623,149 @@ export interface components {
             email?: string;
         };
         /**
+         * Format: uuid
+         * @description Идентификатор набора.
+         */
+        BundleID: string;
+        /**
+         * Format: uuid
+         * @description Идентификатор компонента набора.
+         */
+        BundleComponentID: string;
+        /**
+         * @description Статус набора:
+         *     - `ACTIVE` — активен;
+         *     - `INACTIVE` — неактивен;
+         *     - `ARCHIVED` — архивирован.
+         * @enum {string}
+         */
+        BundleStatus: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+        /**
+         * @description Статус неархивного набора:
+         *     - `ACTIVE` — активен;
+         *     - `INACTIVE` — неактивен.
+         * @enum {string}
+         */
+        BundleNotArchivedStatus: "ACTIVE" | "INACTIVE";
+        /**
+         * @description Тип набора:
+         *     - `SINGLE_COMPONENT` — набор из нескольких единиц одного компонента;
+         *     - `MULTI_COMPONENT` — набор из двух или более компонентов.
+         * @enum {string}
+         */
+        BundleType: "SINGLE_COMPONENT" | "MULTI_COMPONENT";
+        /**
+         * @description Правило применения скидки набора:
+         *     - `SUM_WITH_ANOTHER_DISCOUNT` — скидка набора применяется к цене с учётом других скидок;
+         *     - `DONT_SUM_WITH_ANOTHER_DISCOUNT` — скидка набора применяется к цене без учёта других скидок.
+         * @enum {string}
+         */
+        BundleDiscountMode: "SUM_WITH_ANOTHER_DISCOUNT" | "DONT_SUM_WITH_ANOTHER_DISCOUNT";
+        /**
+         * @description Область выбора товаров для компонента набора:
+         *     - `ALL` — все товары магазина;
+         *     - `CATEGORIES_AND_COLLECTIONS` — товары из указанных категорий и коллекций;
+         *     - `PRODUCT_CARDS` — указанные карточки товаров.
+         * @enum {string}
+         */
+        BundleComponentType: "ALL" | "CATEGORIES_AND_COLLECTIONS" | "PRODUCT_CARDS";
+        BundleDates: {
+            /** Format: date-time */
+            start_date: string;
+            /** Format: date-time */
+            end_date?: string;
+        };
+        BundleComponent: {
+            id: components["schemas"]["BundleComponentID"];
+            /** Format: decimal */
+            min_sum: string;
+            component_type: components["schemas"]["BundleComponentType"];
+            /** Format: uint */
+            display_sequence: number;
+        };
+        /**
+         * @description Описание компонента набора. Привязанные объекты изменяются
+         *     отдельными методами `objects/add` и `objects/remove` после создания набора.
+         */
+        BundleComponentCommand: {
+            /** Format: decimal */
+            min_sum?: string;
+            component_type: components["schemas"]["BundleComponentType"];
+            /** Format: uint */
+            display_sequence: number;
+        };
+        /**
+         * @description Объекты привязываемые к компоненту набора.
+         *     В одном запросе нужно передавать либо карточки, либо категории и коллекции.
+         */
+        BundleComponentObjects: {
+            product_card_ids?: components["schemas"]["ProductCardID"][];
+            category_ids?: components["schemas"]["CategoryID"][];
+            collection_ids?: components["schemas"]["CollectionID"][];
+        };
+        BundleMeta: {
+            id: components["schemas"]["BundleID"];
+            title: string;
+            description: string;
+            /** Format: uint */
+            discount: number;
+            discount_mode: components["schemas"]["BundleDiscountMode"];
+            bundle_dates: components["schemas"]["BundleDates"];
+            status: components["schemas"]["BundleStatus"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uint */
+            quantity: number;
+            type: components["schemas"]["BundleType"];
+            /** Format: uint */
+            usage_count: number;
+            slug: string;
+            seo_title: string;
+            seo_description: string;
+            /** Format: uint */
+            seo_id: number;
+        };
+        Bundle: components["schemas"]["BundleMeta"] & {
+            components: components["schemas"]["BundleComponent"][];
+        };
+        BundleCollection: {
+            bundles: components["schemas"]["BundleMeta"][];
+            /** Format: uint64 */
+            total_count: number;
+        };
+        CreateBundleRequest: {
+            title: string;
+            description?: string;
+            /** Format: uint */
+            discount: number;
+            discount_mode?: components["schemas"]["BundleDiscountMode"];
+            bundle_dates?: components["schemas"]["BundleDates"];
+            status?: components["schemas"]["BundleNotArchivedStatus"];
+            /** Format: uint */
+            quantity?: number;
+            type?: components["schemas"]["BundleType"];
+            components: components["schemas"]["BundleComponentCommand"][];
+            slug?: string;
+            seo_title?: string;
+            seo_description?: string;
+        };
+        UpdateBundleRequest: {
+            title?: string;
+            description?: string;
+            /** Format: uint */
+            discount?: number;
+            discount_mode?: components["schemas"]["BundleDiscountMode"];
+            bundle_dates?: components["schemas"]["BundleDates"];
+            status?: components["schemas"]["BundleNotArchivedStatus"];
+            /** Format: uint */
+            quantity?: number;
+            type?: components["schemas"]["BundleType"];
+            components?: components["schemas"]["BundleComponentCommand"][];
+            slug?: string;
+            seo_title?: string;
+            seo_description?: string;
+        };
+        /**
          * @description Статус скидки:
          *     - `ACTIVE` — активная скидка.
          *     - `INACTIVE` — неактивная скидка.
@@ -5375,6 +5806,21 @@ export interface components {
         };
         /** @description Информация о датах действия скидки. */
         DiscountDates: {
+            /**
+             * Format: date-time
+             * @description Дата начала действия скидки.
+             * @example 2020-01-01T00:00:00Z
+             */
+            start_date: string;
+            /**
+             * Format: date-time
+             * @description Дата окончания действия скидки. Если не указана, то скидка действует бесконечно.
+             * @example 2020-01-01T00:00:00Z
+             */
+            end_date?: string;
+        };
+        /** @description Информация о датах действия скидки. */
+        DiscountDatesResponse: {
             /**
              * Format: date-time
              * @description Дата начала действия скидки.
@@ -5465,7 +5911,7 @@ export interface components {
              */
             title: string;
             discount_value: components["schemas"]["DiscountValue"];
-            discount_dates: components["schemas"]["DiscountDates"];
+            discount_dates: components["schemas"]["DiscountDatesResponse"];
             status: components["schemas"]["DiscountStatus"];
             /**
              * Format: date-time
@@ -5513,6 +5959,16 @@ export interface components {
             /** Format: date-time */
             end_date?: string;
         };
+        /** @description Даты действия новости. */
+        BlogDatesResponse: {
+            /**
+             * Format: date-time
+             * @description Дата публикации новости.
+             */
+            start_date: string;
+            /** Format: date-time */
+            end_date?: string;
+        };
         Blog: {
             id: components["schemas"]["BlogID"];
             /** @description URL-идентификатор новости. */
@@ -5525,7 +5981,7 @@ export interface components {
             is_short_description_auto_generated?: boolean;
             /** @description Содержимое новости. */
             content: string;
-            blog_dates: components["schemas"]["BlogDates"];
+            blog_dates: components["schemas"]["BlogDatesResponse"];
             /** @description Теги новости. */
             tags: string[];
             /** @description SEO заголовок новости. */
@@ -5937,6 +6393,18 @@ export interface components {
              */
             end_date?: string;
         };
+        PromocodeDatesResponse: {
+            /**
+             * Format: date-time
+             * @description Дата начала действия промокода.
+             */
+            start_date: string;
+            /**
+             * Format: date-time
+             * @description Дата окончания действия промокода. Если не указана, то промокод действует бесконечно.
+             */
+            end_date?: string;
+        };
         /**
          * Format: uuid
          * @description Идентификатор промокода.
@@ -6005,7 +6473,12 @@ export interface components {
              * @example true
              */
             first_order_only: boolean;
-            promocode_dates: components["schemas"]["PromocodeDates"];
+            /**
+             * @description Промокод применяется только покупателям, которые подписаны на рекламную email-рассылку.
+             * @example false
+             */
+            subscribed_only: boolean;
+            promocode_dates: components["schemas"]["PromocodeDatesResponse"];
             binding_mode?: components["schemas"]["PromocodeBindingMode"];
             status: components["schemas"]["PromocodeStatus"];
             /**
@@ -6031,6 +6504,8 @@ export interface components {
              * @example true
              */
             show_in_pdp?: boolean;
+            /** @description Показывать ли промокод в предложениях корзины. */
+            show_in_cart?: boolean;
         };
         PromocodeCollection: {
             promocodes: components["schemas"]["Promocode"][];
@@ -6159,6 +6634,14 @@ export interface components {
          */
         CollectionSort: "OLDEST" | "NEWEST" | "SORT_WEIGHT" | "CHEAPEST" | "EXPENSIVE" | "MANUAL";
         /**
+         * @description Источник приоритета при `collection_sort=sort_weight`:
+         *     - `CATALOG` — актуальный общий приоритет товара в каталоге.
+         *     - `COLLECTION` — отдельный приоритет коллекции (по умолчанию — 50), затем общий приоритет товара как tie-break.
+         *     Для других вариантов сортировки режим не влияет на порядок товаров.
+         * @enum {string}
+         */
+        CollectionSortWeightMode: "CATALOG" | "COLLECTION";
+        /**
          * Format: uuid
          * @description Идентификатор коллекции.
          * @example 019b21d9-c5d9-777d-80bd-d67c664bc6d9
@@ -6243,6 +6726,7 @@ export interface components {
              */
             image_path?: string;
             collection_sort: components["schemas"]["CollectionSort"];
+            sort_weight_mode: components["schemas"]["CollectionSortWeightMode"];
             /**
              * @description Автоматическая коллекция. Создается и наполняется автоматически, ее нельзя изменить или удалить.
              * @example false
@@ -6312,6 +6796,7 @@ export interface components {
              */
             file_id?: string;
             collection_sort?: components["schemas"]["CollectionSort"];
+            sort_weight_mode?: components["schemas"]["CollectionSortWeightMode"];
         };
         CreateCollectionRequest: {
             /**
@@ -6359,6 +6844,7 @@ export interface components {
              */
             file_id?: string;
             collection_sort?: components["schemas"]["CollectionSort"];
+            sort_weight_mode?: components["schemas"]["CollectionSortWeightMode"];
         };
         AddCardsToStaticCollectionRequest: {
             /**
@@ -6459,11 +6945,20 @@ export interface components {
              */
             first_order_only: boolean;
             /**
+             * @description Промокод применяется только покупателями, которые подписаны на рекламную email-рассылку.
+             *     Если поле не передано, при создании используется false. При обновлении сохраняется текущее значение.
+             * @default false
+             * @example false
+             */
+            subscribed_only: boolean;
+            /**
              * @description Показывать ли промокод на странице товара.
              * @default false
              * @example true
              */
             show_in_pdp: boolean;
+            /** @description Показывать ли промокод в предложениях корзины. Если поле не указано, значение не изменяется. */
+            show_in_cart?: boolean;
         };
         CreatePromocodeRequest: {
             /**
@@ -6511,11 +7006,20 @@ export interface components {
              */
             first_order_only: boolean;
             /**
+             * @description Промокод применяется только покупателями, которые подписаны на рекламную email-рассылку.
+             *     Если поле не передано, при создании используется false. При обновлении сохраняется текущее значение.
+             * @default false
+             * @example false
+             */
+            subscribed_only: boolean;
+            /**
              * @description Показывать ли промокод на странице товара. Применим только для промокодов типа `PRODUCTS`.
              * @default false
              * @example true
              */
             show_in_pdp: boolean;
+            /** @description Показывать ли промокод в предложениях корзины. Если поле не указано, используется значение show_in_pdp. */
+            show_in_cart?: boolean;
         };
         /**
          * Format: uuid
@@ -6596,6 +7100,11 @@ export interface components {
              */
             first_order_only: boolean;
             /**
+             * @description Промокод применяется только покупателями, которые подписаны на рекламную email-рассылку.
+             * @example false
+             */
+            subscribed_only: boolean;
+            /**
              * Format: date-time
              * @description Дата и время начала действия промокодов группы (RFC 3339).
              * @example 2024-01-01T00:00:00Z
@@ -6615,6 +7124,8 @@ export interface components {
              * @example false
              */
             show_in_pdp: boolean;
+            /** @description Показывать ли промокод в предложениях корзины. */
+            show_in_cart: boolean;
             status: components["schemas"]["PromocodeGroupStatus"];
             /**
              * Format: uint64
@@ -6696,6 +7207,13 @@ export interface components {
              */
             first_order_only: boolean;
             /**
+             * @description Промокод применяется только покупателями, которые подписаны на рекламную email-рассылку.
+             *     Если поле не передано, используется false.
+             * @default false
+             * @example false
+             */
+            subscribed_only: boolean;
+            /**
              * Format: date-time
              * @description Дата и время начала действия промокодов группы (RFC 3339).
              * @example 2024-01-01T00:00:00Z
@@ -6716,6 +7234,8 @@ export interface components {
              * @example false
              */
             show_in_pdp: boolean;
+            /** @description Показывать ли промокод в предложениях корзины. Если поле не указано, используется значение show_in_pdp. */
+            show_in_cart?: boolean;
             /**
              * @description Список кодов промокодов. Должен содержать хотя бы один код.
              *     Каждый код — уникальная строка длиной от 3 до 20 символов (заглавные латинские буквы, цифры и спецсимволы `!@#$%^&*()_-=+`).
@@ -6784,7 +7304,7 @@ export interface components {
             code: string;
         };
         /**
-         * @description Запрос на обновление группы промокодов. Все поля обязательны — передайте текущие значения для полей, которые не изменяются.
+         * @description Запрос на обновление группы промокодов. Передайте все обязательные поля с текущими значениями, если они не изменяются.
          *
          *     Привязку объектов (товаров, категорий, коллекций) выполняйте через отдельные методы
          *     `POST /v1/promocode_groups/{id}/objects/add` и `POST /v1/promocode_groups/{id}/objects/remove`.
@@ -6825,6 +7345,12 @@ export interface components {
              */
             first_order_only: boolean;
             /**
+             * @description Промокод применяется только покупателями, которые подписаны на рекламную email-рассылку.
+             *     Если поле не передано, при обновлении сохраняется текущее значение.
+             * @example false
+             */
+            subscribed_only?: boolean;
+            /**
              * Format: date-time
              * @description Дата и время начала действия промокодов группы (RFC 3339).
              * @example 2024-01-01T00:00:00Z
@@ -6844,6 +7370,8 @@ export interface components {
              * @example false
              */
             show_in_pdp: boolean;
+            /** @description Показывать ли промокод в предложениях корзины. Если поле не указано, используется значение show_in_pdp. */
+            show_in_cart?: boolean;
         };
         /**
          * @description Объекты, привязываемые к группе промокодов:
@@ -7540,6 +8068,33 @@ export interface components {
         };
         /** @description Внутренняя ошибка сервера. */
         InternalServerError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Результат каждой позиции в порядке элементов запроса, включая ошибки отдельных позиций. */
+        BulkCatalogCreateResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BulkCatalogCreateResponse"];
+            };
+        };
+        /** @description Некорректный JSON запроса или массив items содержит меньше 1 или больше 50 элементов. */
+        BulkCatalogCreateBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Доступ к операции запрещён. */
+        BulkCatalogCreateForbidden: {
             headers: {
                 [name: string]: unknown;
             };
@@ -9155,6 +9710,66 @@ export interface operations {
             };
         };
     };
+    BulkCreateProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkCreateProductsRequest"];
+            };
+        };
+        responses: {
+            /** @description Результат каждой позиции в порядке элементов запроса, включая ошибки отдельных позиций. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkCatalogCreateResponse"];
+                };
+            };
+            /** @description Некорректный JSON запроса или массив items содержит меньше 1 или больше 50 элементов. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Доступ к операции запрещён. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     GetProductById: {
         parameters: {
             query?: never;
@@ -9600,6 +10215,66 @@ export interface operations {
             };
             /** @description Не найдены указанная характеристика, указанный файл изображения или указанное видео. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    BulkCreateVariants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkCreateVariantsRequest"];
+            };
+        };
+        responses: {
+            /** @description Результат каждой позиции в порядке элементов запроса, включая ошибки отдельных позиций. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkCatalogCreateResponse"];
+                };
+            };
+            /** @description Некорректный JSON запроса или массив items содержит меньше 1 или больше 50 элементов. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Доступ к операции запрещён. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10173,7 +10848,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Файл уже прикреплён к товару или переданный `display_sequence` занят другим документом. */
+            /** @description Файл уже прикреплен к товару или переданный `display_sequence` занят другим документом. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10230,7 +10905,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Товар с переданным `id` или прикреплённый документ с переданным `file_id` не найден. */
+            /** @description Товар с переданным `id` или прикрепленный документ с переданным `file_id` не найден. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10293,7 +10968,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Товар с переданным `id` или прикреплённый документ с переданным `file_id` не найден. */
+            /** @description Товар с переданным `id` или прикрепленный документ с переданным `file_id` не найден. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -10427,8 +11102,20 @@ export interface operations {
                 page?: number;
                 /** @description Количество элементов на странице. */
                 per_page?: number;
-                /** @description Фильтр по статусу склада. */
+                /**
+                 * @description Фильтр по состоянию склада:
+                 *     * `ACTIVE` — неудаленные склады, в том числе с выключенными способами отгрузки;
+                 *     * `ARCHIVED` — удаленные склады.
+                 */
                 status: components["schemas"]["WarehouseStatus"][];
+                /**
+                 * @description Фильтр по включенным способам отгрузки: службы доставки, собственная доставка и самовывоз.
+                 *      * `true` — склады, где есть хотя бы один включенный способ отгрузки.
+                 *      * `false` — склады, где все способы отгрузки выключены.
+                 *
+                 *       Если не передать параметр, система вернёт все склады, которые подходят под остальные фильтры.
+                 */
+                has_enabled_deliveries?: boolean;
             };
             header?: never;
             path?: never;
@@ -11597,11 +12284,11 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Размер ярлыка задают в миллиметрах. Если размер не передан, служба доставки использует свой формат по умолчанию.
+                 * @description Идентификатор формата этикетки. Если значение не передано, служба доставки использует свой формат по умолчанию.
                  *
-                 *     Размеры зависят от службы доставки. Список размеров получают запросом `GET /v1/delivery/label-formats`. Если служба работает в режиме mode: `EXPLICIT_FORMATS` и запрошенного размера нет в списке, часть заказа попадает в `skipped` с причиной `FORMAT_NOT_SUPPORTED`.
+                 *     Поддерживаемые форматы зависят от службы доставки. Список форматов получают запросом `GET /v1/delivery/label-formats`. Если служба работает в режиме mode: `EXPLICIT_FORMATS` и запрошенного формата нет в списке, часть заказа попадает в `skipped` с причиной `FORMAT_NOT_SUPPORTED`.
                  *
-                 *     Службы в режиме `mode: PROVIDER_DEFAULT` не учитывают размер. Они печатают ярлык в своем стандартном размере.
+                 *     Службы в режиме `mode: PROVIDER_DEFAULT` не учитывают формат. Они печатают ярлык в своем стандартном формате.
                  *     Для таких частей в ответе поле `label_format` будет пустым.
                  */
                 label_format?: components["schemas"]["DeliveryLabelFormatType"];
@@ -13621,6 +14308,633 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DiscountObjects"];
+            };
+        };
+        responses: {
+            /** @description Объекты успешно удалены. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetBundles: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description Статусы наборов. По умолчанию возвращаются активные и неактивные наборы. */
+                status?: components["schemas"]["BundleStatus"][];
+                sort_by?: "created_at";
+                sort_direction?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список наборов. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BundleCollection"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    CreateBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBundleRequest"];
+            };
+        };
+        responses: {
+            /** @description Набор успешно создан. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bundle"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetBundleById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Набор. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bundle"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    UpdateBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBundleRequest"];
+            };
+        };
+        responses: {
+            /** @description Набор успешно обновлён. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bundle"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ArchiveBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Набор успешно архивирован. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    UnarchiveBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Набор восстановлен в неактивном статусе. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetBundleComponentCardIDs: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Идентификаторы карточек товаров. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCardIDCollection"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetBundleComponentCategoryIDs: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Идентификаторы категорий. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryIDCollection"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetBundleComponentCollectionIDs: {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Идентификаторы коллекций. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionIDCollection"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    AddBundleComponentObjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BundleComponentObjects"];
+            };
+        };
+        responses: {
+            /** @description Объекты успешно добавлены. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    RemoveBundleComponentObjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["BundleID"];
+                component_id: components["schemas"]["BundleComponentID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BundleComponentObjects"];
             };
         };
         responses: {

@@ -406,24 +406,16 @@ export function registerOrderTools(server: McpServer, client: KitClient): void {
       inputSchema: {
         id: z.string().describe("Order ID (UUID)."),
         label_format: z
-          .enum([
-            "210x297",
-            "148x210",
-            "105x148",
-            "100x150",
-            "74x105",
-            "75x120",
-            "58x60",
-            "58x40",
-            "120x75",
-          ])
+          .string()
+          .min(1)
           .optional()
           .describe(
-            "Label size in millimetres. Omit to let each delivery service use its own default. " +
-              "Which sizes a service prints comes from get_delivery_label_formats: a service in " +
-              "EXPLICIT_FORMATS mode skips the chunk with FORMAT_NOT_SUPPORTED when the size is " +
-              "not on its list, one in PROVIDER_DEFAULT mode ignores this parameter entirely " +
-              "(its labels come back with an empty label_format).",
+            "Label format ID — the `type` of an entry in get_delivery_label_formats' `formats` " +
+              '(e.g. "100x150"); the set depends on the delivery service. Omit to let each ' +
+              "service use its own default. A service in EXPLICIT_FORMATS mode skips the chunk " +
+              "with FORMAT_NOT_SUPPORTED when the format is not on its list, one in " +
+              "PROVIDER_DEFAULT mode ignores this parameter entirely (its labels come back with " +
+              "an empty label_format).",
           ),
       },
     },

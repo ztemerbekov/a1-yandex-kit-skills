@@ -9,7 +9,9 @@
 // slug (bulk_update_card_slugs, read back from relative_link_url) -> similar-products
 // settings on its card (none yet -> create + bind the e2e category -> a mode
 // change drops the bindings -> delete) -> a webhook subscribed to CART_UPDATED
-// (create INACTIVE -> read -> delete) -> archive the variant
+// (create INACTIVE -> read -> delete) -> an INACTIVE bundle around the e2e
+// category (create -> bind -> retitle -> resend components -> archive, listing
+// filters, unarchive, archive again; bundles cannot be deleted) -> archive the variant
 // -> permanently delete it (DeleteVariant is only legal for ARCHIVED variants;
 // without this step every run leaves one more card in the merchant UI's
 // archive tab, see issue #54) -> archive the category. The product itself
@@ -41,10 +43,16 @@ const REQUIRED_TOOLS = [
   "create_webhook",
   "get_webhook",
   "delete_webhook",
+  "list_bundles",
+  "get_bundle",
+  "create_bundle",
+  "update_bundle",
+  "bundle_action",
+  "manage_bundle_component_objects",
   "kit_request",
 ];
 
-const TOTAL_STEPS = 18;
+const TOTAL_STEPS = 24;
 
 const PRICE_INITIAL = "999.00";
 const PRICE_UPDATED = "1499.00";
@@ -216,6 +224,8 @@ async function main(): Promise<void> {
   let productId: string | undefined;
   let similarCardId: string | undefined;
   let webhookId: string | undefined;
+  let bundleId: string | undefined;
+  let bundleArchived = false;
   let failed = false;
 
   try {
@@ -279,11 +289,12 @@ async function main(): Promise<void> {
     });
     assertOk(slugResult.ok === true, `bulk_update_card_slugs answers {ok:true} (${JSON.stringify(slugResult)})`);
     const slugBack = await tool(client, "get_variant", { id: variantId });
-    // The card slug has no field of its own (Variant.slug is the variant's slug and
-    // stays put); the tool description sends agents to relative_link_url instead.
+    // Variant.slug is deprecated (the spec says it carries the card slug); the tool
+    // description sends agents to relative_link_url, so only that is asserted and
+    // Variant.slug is logged to track the live behaviour.
     const link = String(slugBack.relative_link_url);
     assertOk(link.includes(`/${slug}-`), `card slug shows up in relative_link_url (${link} has ${slug})`);
-    step(8, `bulk_update_card_slugs + get_variant: relative_link_url=${link}`);
+    step(8, `bulk_update_card_slugs + get_variant: relative_link_url=${link}, Variant.slug=${String(slugBack.slug)}`);
 
     // Similar products: the card of the e2e variant, bound to the e2e category.
     await expectNotFound(client, "get_similar_cards", { product_card_id: cardId });
@@ -370,6 +381,102 @@ async function main(): Promise<void> {
     await expectNotFound(client, "get_webhook", { id: webhookId });
     webhookId = undefined;
     step(15, "delete_webhook: webhook deleted, readback is 404");
+
+    // Bundles: INACTIVE and bound to the hidden e2e category, so no buyer ever gets
+    // the discount. Bundles cannot be deleted: each run leaves one ARCHIVED bundle.
+    type BundleBack = {
+      id?: string;
+      title?: string;
+      status?: string;
+      components?: Array<{ id?: string; categories?: { items?: unknown[] } }>;
+    };
+    type BundlePage = { bundles?: Array<{ id?: string }> };
+    const createdBundle = await tool<BundleBack>(client, "create_bundle", {
+      bundle: {
+        title: `E2E bundle ${stamp}`,
+        discount: 5,
+        status: "INACTIVE",
+        type: "SINGLE_COMPONENT",
+        quantity: 2,
+        components: [{ component_type: "CATEGORIES_AND_COLLECTIONS", display_sequence: 1 }],
+      },
+    });
+    bundleId = idOf(createdBundle, "bundle");
+    const componentId = createdBundle.components?.[0]?.id;
+    assertOk(typeof componentId === "string" && componentId.length > 0, "create_bundle returns the component id");
+    assertOk(createdBundle.status === "INACTIVE", `new bundle is INACTIVE (${String(createdBundle.status)})`);
+    step(16, `create_bundle: id=${bundleId} component=${componentId}`);
+
+    await toolRetrying(client, "manage_bundle_component_objects", {
+      id: bundleId,
+      component_id: componentId,
+      action: "add",
+      objects: { category_ids: [categoryId] },
+    });
+    const bundleBound = await tool<BundleBack>(client, "get_bundle", { id: bundleId });
+    assertOk(
+      bundleBound.components?.[0]?.categories?.items?.includes(categoryId) === true,
+      "the e2e category is bound to the bundle component",
+    );
+    step(17, "manage_bundle_component_objects + get_bundle: category bound");
+
+    const retitled = `E2E bundle ${stamp} (renamed)`;
+    await toolRetrying(client, "update_bundle", { id: bundleId, bundle: { title: retitled } });
+    const afterTitle = await tool<BundleBack>(client, "get_bundle", { id: bundleId });
+    assertOk(afterTitle.title === retitled, `update_bundle title readback (${String(afterTitle.title)})`);
+    assertOk(afterTitle.components?.[0]?.id === componentId, "a title-only update keeps the component id");
+    assertOk(
+      afterTitle.components?.[0]?.categories?.items?.includes(categoryId) === true,
+      "a title-only update keeps the bound category",
+    );
+    step(18, "update_bundle title: component and its binding kept");
+
+    // What resending `components` does to component IDs and bindings is logged,
+    // not asserted: the tool description only promises a re-read is needed.
+    await tool(client, "update_bundle", {
+      id: bundleId,
+      bundle: { components: [{ component_type: "CATEGORIES_AND_COLLECTIONS", display_sequence: 1 }] },
+    });
+    const afterComponents = await tool<BundleBack>(client, "get_bundle", { id: bundleId });
+    const resent = afterComponents.components ?? [];
+    step(
+      19,
+      `update_bundle components: ${resent.length} component(s), id ` +
+        `${resent[0]?.id === componentId ? "kept" : "changed"}, category binding ` +
+        `${resent[0]?.categories?.items?.includes(categoryId) === true ? "kept" : "dropped"}`,
+    );
+
+    const listedBefore = await tool<BundlePage>(client, "list_bundles", { per_page: 100 });
+    assertOk(
+      listedBefore.bundles?.some((b) => b.id === bundleId) === true,
+      "list_bundles without status lists the INACTIVE bundle",
+    );
+    await toolRetrying(client, "bundle_action", { id: bundleId, action: "archive" });
+    bundleArchived = true;
+    const archivedBundle = await tool<BundleBack>(client, "get_bundle", { id: bundleId });
+    assertOk(archivedBundle.status === "ARCHIVED", `archived bundle status (${String(archivedBundle.status)})`);
+    const listedDefault = await tool<BundlePage>(client, "list_bundles", { per_page: 100 });
+    assertOk(
+      listedDefault.bundles?.some((b) => b.id === bundleId) !== true,
+      "list_bundles without status omits ARCHIVED bundles",
+    );
+    const listedArchived = await tool<BundlePage>(client, "list_bundles", {
+      status: ["ARCHIVED"],
+      per_page: 100,
+    });
+    assertOk(
+      listedArchived.bundles?.some((b) => b.id === bundleId) === true,
+      "list_bundles status=ARCHIVED lists the archived bundle",
+    );
+    step(20, "bundle_action archive: ARCHIVED, only the ARCHIVED filter lists it");
+
+    await toolRetrying(client, "bundle_action", { id: bundleId, action: "unarchive" });
+    bundleArchived = false;
+    const restored = await tool<BundleBack>(client, "get_bundle", { id: bundleId });
+    assertOk(restored.status === "INACTIVE", `unarchive restores INACTIVE (${String(restored.status)})`);
+    await toolRetrying(client, "bundle_action", { id: bundleId, action: "archive" });
+    bundleArchived = true;
+    step(21, "bundle_action unarchive: back as INACTIVE, archived again");
   } catch (err) {
     failed = true;
     console.log(err instanceof Error ? err.message : String(err));
@@ -382,6 +489,15 @@ async function main(): Promise<void> {
       } catch (err) {
         failed = true;
         console.log(`cleanup: webhook delete failed: ${err instanceof Error ? err.message : err}`);
+      }
+    }
+    if (bundleId && !bundleArchived) {
+      try {
+        await toolRetrying(client, "bundle_action", { id: bundleId, action: "archive" });
+        console.log("cleanup: bundle archived");
+      } catch (err) {
+        failed = true;
+        console.log(`cleanup: bundle archive failed: ${err instanceof Error ? err.message : err}`);
       }
     }
     if (similarCardId) {
@@ -400,7 +516,7 @@ async function main(): Promise<void> {
         const archived = await tool(client, "get_variant", { id: variantId });
         assertOk(archived.status === "ARCHIVED", "variant is ARCHIVED after archive");
         variantArchived = true;
-        step(16, "variant_action: variant archived");
+        step(22, "variant_action: variant archived");
       } catch (err) {
         failed = true;
         console.log(`cleanup: variant archive failed: ${err instanceof Error ? err.message : err}`);
@@ -436,7 +552,7 @@ async function main(): Promise<void> {
           );
         }
         assertOk(readBack === undefined, "deleted variant must not be readable");
-        step(17, "kit_request DeleteVariant: variant deleted, readback is 404");
+        step(23, "kit_request DeleteVariant: variant deleted, readback is 404");
       } catch (err) {
         failed = true;
         console.log(`cleanup: variant delete failed: ${err instanceof Error ? err.message : err}`);
@@ -449,7 +565,7 @@ async function main(): Promise<void> {
           action: "archive",
           archive_variants: true,
         });
-        step(18, "category_action: category archived");
+        step(24, "category_action: category archived");
       } catch (err) {
         failed = true;
         console.log(`cleanup: category archive failed: ${err instanceof Error ? err.message : err}`);

@@ -5,7 +5,7 @@ compatibility: "Requires Node.js >= 20"
 allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
-  version: "1.14.0"
+  version: "1.15.0"
 ---
 
 # A1 Yandex KIT — Store
@@ -105,17 +105,17 @@ Load only the page the task needs:
 
 Curated `mcp-yandex-kit` tools for these tags (the server also exposes the meta trio —
 `search_operations`, `get_operation_schema`, `kit_request` — reaching all
-179 operations):
+192 operations):
 
 - `get_store` — Get information about the current store (id, slug, b2c_url).
 - `get_current_user` — Get the user that owns the API token.
 - `get_store_feeds` — Get permanent links to the store's catalog feeds: ICML (RetailCRM), YML (Yandex Direct) and YML_GOODS (Yandex Tovary).
 - `get_regions` — Get the list of geographic regions (countries, regions, cities).
 - `list_warehouses` — List warehouses of the store (paginated).
-- `get_warehouse` — Get a single warehouse by its ID (title, slug, status).
+- `get_warehouse` — Get a single warehouse by its ID (title, slug, status, has_enabled_deliveries).
 - `create_warehouse` — Create a new warehouse.
 - `update_warehouse` — Update an existing warehouse via JSON Merge Patch: send only the fields to change; setting a field to null removes it.
-- `warehouse_action` — Archive a warehouse (soft delete: status becomes ARCHIVED, warehouse can no longer be used for stock) or unarchive it (status becomes ACTIVE again).
+- `warehouse_action` — Archive a warehouse (the cabinet's «Удалить склад»: status becomes ARCHIVED, the warehouse can no longer be used for stock and all its shipping methods are switched off) or unarchive it (status becomes ACTIVE again, but shipping methods stay off until the owner sets them up in the cabinet).
 - `list_files` — List the store's uploaded files with their URLs (paginated).
 - `upload_file` — Upload a file (e.g. an image for a variant or collection) via multipart/form-data.
 - `get_file` — Get metadata of a previously uploaded file by its ID (name, size, URL).

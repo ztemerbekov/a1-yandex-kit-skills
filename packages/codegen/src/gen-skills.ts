@@ -34,7 +34,7 @@ const OUT_DIR = fileURLToPath(new URL("../../../skills/", import.meta.url));
 const ICON_LARGE_PATH = fileURLToPath(new URL("../assets/icon-large.svg", import.meta.url));
 const ICON_SMALL_PATH = fileURLToPath(new URL("../assets/icon-small.svg", import.meta.url));
 
-const SKILL_VERSION = "1.14.0";
+const SKILL_VERSION = "1.15.0";
 const SKILL_AUTHOR = "Aleksandr Kovalko";
 const MERGE_PATCH_OPS = [
   "UpdateCategory",
@@ -96,8 +96,8 @@ function parseToolsMd(): Map<string, { name: string; description: string }[]> {
 
 const toolSections = parseToolsMd();
 const toolCount = [...toolSections.values()].reduce((sum, tools) => sum + tools.length, 0);
-if (toolCount !== 97) {
-  throw new Error(`Expected 97 MCP tools in docs/TOOLS.md, found ${toolCount} — update gen-skills.ts`);
+if (toolCount !== 103) {
+  throw new Error(`Expected 103 MCP tools in docs/TOOLS.md, found ${toolCount} — update gen-skills.ts`);
 }
 
 // ---------------------------------------------------------------------------
@@ -175,7 +175,11 @@ docs are in Russian; the full OpenAPI spec (${registry.opsCount} operations) is 
 - **Bulk writes**: \`BulkUpdatePrices\` and \`BulkUpdateStocks\` take up to 5000 items per
   request and are atomic — a single invalid item rejects the whole batch (400) and applies
   nothing. Prefer them over per-variant updates for catalog syncs. \`BulkUpdateProductCardSlugs\`
-  (product card URLs) follows the same all-or-nothing rule with up to 100 cards per request.`;
+  (product card URLs) follows the same all-or-nothing rule with up to 100 cards per request.
+  \`BulkCreateProducts\` and \`BulkCreateVariants\` (up to 50 items) are the opposite: **not
+  atomic** — each item succeeds or fails on its own (\`items[]\` holds an \`id\` or an
+  \`error\` per item, in request order) — and never idempotent: resending a batch creates
+  every item that already succeeded once more. Resend only the failed items.`;
 
 const ROUTER_DOMAIN_SKILLS = `## Domain skills
 
@@ -186,7 +190,8 @@ same scripts and data, plus the endpoint tables of its tags:
   sync), product card URLs (slugs), categories, characteristics (groups, colors), videos, collections, context
   collections, badges.
 - \`a1-yandex-kit-orders\` — orders, customers, gift cards, additional services (addons).
-- \`a1-yandex-kit-promotions\` — discounts, promo codes, promocode groups, gifts.
+- \`a1-yandex-kit-promotions\` — discounts, promo codes, promocode groups, gifts, bundles
+  (наборы).
 - \`a1-yandex-kit-store\` — store profile, warehouses, users, geo, files, redirects,
   blog/news, alerts.
 - \`a1-yandex-kit-webhooks\` — webhooks: order events, HTTPS callbacks, signing secret.`;
@@ -211,7 +216,7 @@ one, or offer to drive the browser UI instead.
 | Editing order contents, merging orders, bulk order actions | Only the documented status transitions exist. | Cabinet → Orders |
 | Printing labels, waybills, barcodes | Waybills (акты приёма-передачи) exist: \`POST /v1/orders/waybills\` returns signed, expiring PDF links, one per warehouse + delivery service group. Labels and barcodes — nothing. | Cabinet → Orders → select orders → print |
 | Product reviews and ratings | Nothing. | Cabinet → Reviews |
-| Product bundles (kits) | Nothing; the closest available mechanics are a discount or a gift — offer those and let the owner choose. | Cabinet → Catalog |
+| Product bundles (kits, наборы) | Supported: \`/v1/bundles\` — a percent discount (1-99) on a set of components, each selecting product cards, categories and collections, or the whole catalog; dates, statuses, archive/unarchive, no delete. | Use \`a1-yandex-kit-promotions\` (\`create_bundle\`, \`manage_bundle_component_objects\`). |
 | Payments and acquiring, Metrica/Webmaster, external integrations | Almost none: the single payment-side endpoint is \`GET /v1/orders/{id}/payment-link\`. Acquiring setup — nothing; webhooks (\`/v1/webhooks\`) are outgoing notifications, **not** an integration mechanism. | Cabinet → Settings → Integrations |
 | Feed import/export (YML) | Feed links exist: \`GET /v1/store/feeds\` returns permanent ICML/YML/YML_GOODS URLs. Import — nothing, and listing \`/v1/variants\` is not the feed either — say so explicitly. | Cabinet → Catalog → Import/export |
 | Issuing or revoking API tokens | Cabinet only. | Cabinet → Settings → API |
@@ -399,7 +404,10 @@ given card's settings and create no reverse links. The two APIs store bindings
 separately — \`GetSimilarProductCardIDs\` does not show cards bound through
 \`objects/add\` and vice versa. Changing \`binding_mode\` (\`UpdateSimilarCards\`) drops
 all bound objects, and switching back does not restore them: read the bindings first and
-re-bind after the change. Variant documents (инструкции, сертификаты, паспорта) live under
+re-bind after the change. A variant's \`sort_weight\` (its catalog priority) takes
+1-100000; a collection sorted by \`SORT_WEIGHT\` reads either that priority
+(\`sort_weight_mode: CATALOG\`) or a separate per-collection one (\`COLLECTION\`, default 50,
+with the catalog priority as tie-break). Variant documents (инструкции, сертификаты, паспорта) live under
 \`/v1/variants/{id}/attachments\`: upload the file via \`POST /v1/files\` first, then
 attach it by \`file_id\`; the title must not contain \`:\` or \`/\`, and
 \`display_sequence\` must be unique per variant (an occupied value returns 409 — nothing
@@ -417,6 +425,14 @@ request with 400 and applies nothing, listing every offender in \`errors\`. In a
 both fields are optional: omit a key to keep the current value, send \`null\` to reset it
 (resetting \`price\` works only on unpublished variants).
 
+Bulk creation is different: \`POST /v1/products/bulk_create\` and
+\`POST /v1/variants/bulk_create\` take up to **50 items** (each a regular create body;
+every variant names an existing \`product_id\`) and are **not atomic** — the 200 response
+lists an \`id\` or an \`error\` per item in request order, and one failed item does not stop
+the rest. A repeated request creates the successful items again, and products cannot be
+deleted, so never resend a whole batch: read the per-item results and resend only the
+failed items; after an uncertain outcome reconcile against the catalog first.
+
 A product card's URL identifier (slug) changes only through
 \`POST /v1/products/cards/slugs/bulk_update\` (\`BulkUpdateProductCardSlugs\`, MCP tool
 \`bulk_update_card_slugs\`) — \`UpdateVariant\` has no slug field. It takes up to **100
@@ -426,9 +442,10 @@ a card or slug repeated in the batch, a malformed slug or one already taken by a
 card rejects the whole request with 400 and applies nothing, and \`errors\` names each
 offending \`product_card_id\` with its code (\`PRODUCT_CARD_NOT_FOUND\`, \`DUPLICATE_ITEM\`,
 \`INVALID_SLUG\`, \`DUPLICATE_SLUG\`, \`SLUG_ALREADY_TAKEN\`). Old links keep working
-after the change. No field returns the card slug: \`Variant.slug\` is the variant's own
-slug and does **not** change. Verify the write by re-reading \`relative_link_url\`, which
-carries the new slug at once (\`/products/<card slug>-<number>?variant=<number>\`).
+after the change. Do not verify the write through \`Variant.slug\`: the field is
+deprecated (the spec now says it carries the card slug, not the variant's own). Re-read
+\`relative_link_url\` instead — it carries the new slug at once
+(\`/products/<card slug>-<number>?variant=<number>\`).
 
 Product videos are a separate tag: use \`POST /v1/videos\` for a local file
 (\`multipart/form-data\`) or \`POST /v1/videos/from_url\` for a public link. Both accept
@@ -512,9 +529,10 @@ service group, regenerated on every call, with unprintable chunks listed in
 number, barcode) come from \`GetOrderDeliveryLabels\`: one PDF per delivery chunk,
 cached after the first request for that chunk and size, signed and expiring
 (\`expires_at\`), with chunks that have no label in \`skipped\` — \`GENERATION_FAILED\`
-there is temporary and worth retrying. The sizes a service accepts in
-\`label_format\` come from \`GetDeliveryLabelFormats\`; a service in mode
-\`PROVIDER_DEFAULT\` ignores the parameter and prints its own size. Read the
+there is temporary and worth retrying. The format IDs a service accepts in
+\`label_format\` — the \`type\` of each \`formats\` entry — come from
+\`GetDeliveryLabelFormats\`; a service in mode \`PROVIDER_DEFAULT\` ignores the parameter
+and prints its own format. Read the
 delivery address from \`delivery_info.address.locality\`/\`.address\` — they follow
 the chosen \`method\`; of the \`courier_*\`, \`pickup_point_*\` and \`self_pick_up_*\`
 groups only the one matching \`method\` is returned; the delivery
@@ -544,15 +562,16 @@ ${DOMAIN_TRAILER}`,
     name: "a1-yandex-kit-promotions",
     description:
       "Manage promotions in a Yandex KIT store over its REST API: discounts, promo codes, " +
-      "promocode groups (shared codes and single-use coupon batches) and gifts. Use when " +
-      "creating or updating discounts, promocodes, promocode groups or gifts, or when " +
-      "binding them to products, categories or collections. " +
+      "promocode groups (shared codes and single-use coupon batches), gifts and bundles " +
+      "(наборы — a discount on products bought together). Use when creating or updating " +
+      "discounts, promocodes, promocode groups, gifts or bundles, or when binding them to " +
+      "products, categories or collections. " +
       "Russian triggers include: «создай скидку», «сделай промокод», «выпусти партию промокодов», " +
-      "«добавь подарок к товару», «останови акцию».",
+      "«добавь подарок к товару», «собери набор со скидкой», «останови акцию».",
     overview: `Covers the promotions domain of the Yandex KIT e-commerce API — tags: Скидки,
-Промокоды, Группы промокодов, Подарки. Promotions are created first and then bound to
-objects, and their lifecycle differs per kind — only discounts can be archived, and
-some deletes are permanent. Read [\`references/domain.md\`](references/domain.md)
+Промокоды, Группы промокодов, Подарки, Наборы. Promotions are created first and then bound to
+objects, and their lifecycle differs per kind — only discounts and bundles can be archived,
+and some deletes are permanent. Read [\`references/domain.md\`](references/domain.md)
 before any write: binding rules, status models and irreversible deletes live there.`,
     domainDetails: `Promotions are created first and then bound to
 objects: discounts, promocodes and promocode groups to variants, categories or
@@ -562,10 +581,13 @@ gifts to variants via \`POST\`/\`DELETE /v1/gifts/{id}/variants\`. Промок�
 Группы промокодов are separate models: a promocode is one standalone code, while a
 group holds the discount rules plus its codes — type \`SINGLE\` (one shared code) or
 \`MULTIPLE\` (single-use coupon codes managed via
-\`/v1/promocode_groups/{group_id}/codes\`). End-of-life differs per kind — **only
-discounts can be archived** (\`ArchiveDiscount\`/\`UnarchiveDiscount\`, status
+\`/v1/promocode_groups/{group_id}/codes\`). Both promocodes and groups carry
+\`subscribed_only\` (only buyers subscribed to the store's promotional emails may use the
+code; default \`false\`) and \`show_in_cart\` (offer the code among the cart's suggestions;
+defaults to \`show_in_pdp\`). End-of-life differs per kind — **only
+discounts and bundles can be archived** (\`ArchiveDiscount\`/\`UnarchiveDiscount\`, status
 \`ACTIVE\`/\`INACTIVE\`/\`ARCHIVED\`; archived discounts stop applying but stay
-restorable). Promocodes and gifts have no archive endpoints and only two statuses,
+restorable; bundles below). Promocodes and gifts have no archive endpoints and only two statuses,
 \`ACTIVE\`/\`INACTIVE\` — pause them by PATCHing \`status\` to \`INACTIVE\` via
 \`UpdatePromocode\`/\`UpdateGift\`. Promocode groups also report \`ACTIVE\`/\`INACTIVE\`,
 but \`UpdatePromocodeGroup\` is a full PUT replace with **no \`status\` field** — every
@@ -573,9 +595,33 @@ field is required, so resend the current values when changing anything. \`Delete
 removes a gift **permanently**, with no restore — prefer deactivation;
 \`DeletePromocodeGroup\` likewise permanently deletes the group **with all its codes**.
 
+Bundles (наборы, \`/v1/bundles\`) give a percent \`discount\` (integer 1-99) on products
+bought together. \`CreateBundle\` creates the bundle **with its components** in one call:
+each component has a \`component_type\` — \`ALL\` (the whole catalog),
+\`CATEGORIES_AND_COLLECTIONS\` or \`PRODUCT_CARDS\` — plus \`display_sequence\` and an
+optional \`min_sum\`; \`type\` is \`SINGLE_COMPONENT\` (several units of one component, see
+\`quantity\`) or \`MULTI_COMPONENT\` (two or more components). The spec leaves \`min_sum\`
+and \`quantity\` undocumented; in the cabinet a bundle's condition is a minimum cart amount
+of its products or a number of items. Components are created **empty**: bind objects per
+component via \`/v1/bundles/{id}/components/{component_id}/objects/add\` and
+\`.../objects/remove\` (up to 500 IDs per request; \`product_card_ids\` — the variant's
+\`product_card_id\`, never a product or variant id — for \`PRODUCT_CARDS\`, categories and
+collections for \`CATEGORIES_AND_COLLECTIONS\`, never both in one request) and read them
+back from \`.../cards\`, \`.../categories\` and \`.../collections\`. A \`PRODUCT_CARDS\` or
+\`CATEGORIES_AND_COLLECTIONS\` component with nothing bound matches no products, so create
+the bundle \`INACTIVE\`, bind, verify, then activate. \`discount_mode\` decides stacking:
+\`SUM_WITH_ANOTHER_DISCOUNT\` applies the bundle discount on top of other discounts,
+\`DONT_SUM_WITH_ANOTHER_DISCOUNT\` to the price without them. \`UpdateBundle\` is a plain
+JSON PATCH and leaves bound objects alone; a \`components\` item carries no id, so sending
+\`components\` describes the list anew — re-read the bundle and re-bind if the component IDs
+changed. Statuses are \`ACTIVE\`/\`INACTIVE\`/\`ARCHIVED\`: \`ArchiveBundle\` archives,
+\`UnarchiveBundle\` brings the bundle back as \`INACTIVE\` (activate it with a PATCH), and
+there is no delete. \`GetBundles\` without a \`status\` filter omits archived bundles.
+\`usage_count\` counts discount applications — two bundles in one order count twice.
+
 ${DOMAIN_TRAILER}`,
-    tags: ["Скидки", "Промокоды", "Группы промокодов", "Подарки"],
-    toolFiles: ["discounts", "promocodes"],
+    tags: ["Скидки", "Промокоды", "Группы промокодов", "Подарки", "Наборы"],
+    toolFiles: ["discounts", "promocodes", "bundles"],
     toolsNote:
       "Подарки (gifts) and Группы промокодов have no dedicated tools — manage them through " +
       "`search_operations` + `kit_request`.",
@@ -583,7 +629,7 @@ ${DOMAIN_TRAILER}`,
     exampleOp: "CreateDiscount",
     executeToolsBullet:
       "prefer the matching `mcp-yandex-kit` MCP tool from «Related MCP tools» below " +
-      "(e.g. `create_discount`, `manage_promocode_objects`);",
+      "(e.g. `create_discount`, `manage_promocode_objects`, `create_bundle`);",
   },
   {
     name: "a1-yandex-kit-store",
@@ -609,6 +655,12 @@ live in the catalog domain), read the permanent catalog-feed links
 (\`GetStoreFeeds\`: ICML for RetailCRM, YML for Yandex Direct, YML_GOODS for
 Yandex Tovary), and maintain SEO
 redirects and blog/news posts.
+
+\`ArchiveWarehouse\` is the cabinet's «Удалить склад»: besides the \`ARCHIVED\` status it
+switches off every shipping method of the warehouse, and \`UnarchiveWarehouse\` does not
+switch them back on — the owner sets them up again in the cabinet. \`ACTIVE\` therefore
+means «not deleted», not «ships orders»: \`has_enabled_deliveries\` (on every warehouse and
+as a \`GetWarehouses\` filter) tells whether a delivery service, own delivery or pickup is on.
 
 Alerts are the store's system-problem feed: \`GET /v1/alerts\` **requires** a status filter
 (\`ACTIVE\`/\`RESOLVED\`) and returns \`CRITICAL\` before \`WARNING\`, newest first within a
@@ -708,6 +760,9 @@ ${DOMAIN_TRAILER}`,
     }
   }
   const statusEnum = (schema: string) => (specSchemas[schema]?.enum ?? []).join(",");
+  if (statusEnum("BundleStatus") !== "ACTIVE,INACTIVE,ARCHIVED") {
+    throw new Error("BundleStatus enum changed — update the promotion lifecycle prose in gen-skills.ts");
+  }
   if (!(specSchemas.DiscountStatus?.enum ?? []).includes("ARCHIVED")) {
     throw new Error("DiscountStatus lost ARCHIVED — update the promotion lifecycle prose in gen-skills.ts");
   }
@@ -950,7 +1005,7 @@ const SKILL_OPENAI_INTERFACES: Record<string, { displayName: string; shortDescri
   },
   "a1-yandex-kit-promotions": {
     displayName: "A1 Yandex KIT Promotions",
-    shortDescription: "Управляет скидками, промокодами и подарками магазина",
+    shortDescription: "Управляет скидками, промокодами, наборами и подарками магазина",
   },
   "a1-yandex-kit-store": {
     displayName: "A1 Yandex KIT Store",

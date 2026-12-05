@@ -103,7 +103,10 @@ export function registerCollectionTools(server: McpServer, client: KitClient): v
       title: "Create collection",
       description:
         "Create a new collection. Required: title, status (ACTIVE|INACTIVE) and collection_type " +
-        "(STATIC|DYNAMIC; DYNAMIC also takes a dynamic_filter). " +
+        "(STATIC|DYNAMIC; DYNAMIC also takes a dynamic_filter). Optional sort_weight_mode " +
+        "matters only for sort-weight ordering: CATALOG — the product's catalog-wide priority, " +
+        "COLLECTION — a separate per-collection priority (default 50) with the catalog one as " +
+        "tie-break. " +
         'Call get_operation_schema("CreateCollection") for the exact request shape. ' +
         "If a write returns HTTP 429, LIMIT_EXCEEDED, timeout or another uncertain result, " +
         "read back the complete collection list and reconcile before considering any repeat; " +
@@ -134,7 +137,8 @@ export function registerCollectionTools(server: McpServer, client: KitClient): v
       title: "Update collection",
       description:
         "Update an existing collection (plain JSON PATCH; only the provided fields are changed). " +
-        "The collection type itself cannot be changed. A collection with is_automatic: true is " +
+        "The collection type itself cannot be changed; sort_weight_mode (CATALOG|COLLECTION) " +
+        "can. A collection with is_automatic: true is " +
         "created and filled by KIT itself and cannot be changed — check get_collection first. " +
         'Call get_operation_schema("UpdateCollection") for the exact request shape.',
       inputSchema: {

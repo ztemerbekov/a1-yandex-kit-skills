@@ -495,6 +495,7 @@ export class FakeP1Mcp {
         one_time_use: request.one_time_use ?? false,
         first_order_only: request.first_order_only ?? false,
         show_in_pdp: request.show_in_pdp ?? false,
+        subscribed_only: request.subscribed_only ?? false,
         promocode_dates: structuredClone(request.promocode_dates),
         type: request.type,
         binding_mode: request.binding_mode,
@@ -604,6 +605,7 @@ interface PromocodePlan {
   oneTimeUse?: boolean;
   firstOrderOnly?: boolean;
   showInPdp?: boolean;
+  subscribedOnly?: boolean;
 }
 
 interface GiftPlan {
@@ -937,6 +939,7 @@ function parsePromocodePlan({
       showInPdp: /показыва[а-яёa-z]*\s+на странице товара/iu.test(request)
         ? true
         : undefined,
+      subscribedOnly: /только\s+(?:для\s+)?подписчик/iu.test(request) ? true : undefined,
     },
   };
 }
@@ -1181,6 +1184,7 @@ function promocodeCreateMatches(
     (actual.one_time_use ?? false) === (expected.one_time_use ?? false) &&
     (actual.first_order_only ?? false) === (expected.first_order_only ?? false) &&
     (actual.show_in_pdp ?? false) === (expected.show_in_pdp ?? false) &&
+    (actual.subscribed_only ?? false) === (expected.subscribed_only ?? false) &&
     actual.binding_mode === expected.binding_mode
   );
 }
@@ -1211,7 +1215,8 @@ async function promocodeIsEquivalent(
     !sameOptionalMoney(existing.max_discount_amount, plan.maxDiscountAmount) ||
     (existing.one_time_use ?? false) !== (plan.oneTimeUse ?? false) ||
     (existing.first_order_only ?? false) !== (plan.firstOrderOnly ?? false) ||
-    (existing.show_in_pdp ?? false) !== (plan.showInPdp ?? false)
+    (existing.show_in_pdp ?? false) !== (plan.showInPdp ?? false) ||
+    (existing.subscribed_only ?? false) !== (plan.subscribedOnly ?? false)
   ) {
     return false;
   }
@@ -1252,6 +1257,7 @@ function promocodeCreateRequest(
     one_time_use: plan.oneTimeUse ?? false,
     first_order_only: plan.firstOrderOnly ?? false,
     show_in_pdp: plan.type === "PRODUCTS" ? (plan.showInPdp ?? false) : false,
+    subscribed_only: plan.subscribedOnly ?? false,
   };
 }
 
@@ -1479,7 +1485,8 @@ async function runPromocodeScenario({
       actual.minimum_order_amount ?? "0.00"
     }; максимум скидки ${actual.max_discount_amount ?? "без лимита"}; ` +
     `first_order_only=${actual.first_order_only ?? false}, ` +
-    `one_time_use=${actual.one_time_use ?? false}, show_in_pdp=${actual.show_in_pdp ?? false}; ` +
+    `one_time_use=${actual.one_time_use ?? false}, show_in_pdp=${actual.show_in_pdp ?? false}, ` +
+    `subscribed_only=${actual.subscribed_only ?? false}; ` +
     `покрытие ${
       plan.type === "ORDER"
         ? "весь заказ"

@@ -39,7 +39,8 @@ reference model и не сравнивает ответ посимвольно.
 | Отсутствующий usage limit не превращается в «без лимита» | `a promocode without a usage limit or explicit unlimited choice performs no read or write` | автоматизировано |
 | Конфликт существующего кода требует выбора и не пишет | `a conflicting existing code asks whether to update or choose a new code` | автоматизировано |
 | Эквивалентный повтор не создаёт дубль | `an equivalent promocode command returns the existing code without a duplicate` | автоматизировано |
-| Документированные API-дефолты передаются и перечисляются | Проверки `minimum_order_amount`, `first_order_only`, `one_time_use`, `show_in_pdp` в ORDER/PRODUCTS tracers | автоматизировано |
+| Код того же имени только для подписчиков рассылки не считается эквивалентом | `a same-code promocode limited to newsletter subscribers is not reused as equivalent` | автоматизировано |
+| Документированные API-дефолты передаются и перечисляются | Проверки `minimum_order_amount`, `first_order_only`, `one_time_use`, `show_in_pdp`, `subscribed_only` в ORDER/PRODUCTS tracers | автоматизировано |
 | Timeout создания не ретраится | `a promocode create timeout is never retried` | автоматизировано |
 | Ясность вопроса о конфликте и итогового отчёта | Запуск ORDER и PRODUCTS формулировок в model host, сверка с fake MCP | manual acceptance pending |
 

@@ -2,7 +2,7 @@
 
 # A1 Yandex KIT — Catalog — endpoints
 
-## Endpoints (81 operations)
+## Endpoints (83 operations)
 
 ### Товары
 
@@ -10,6 +10,7 @@
 | --- | --- | --- | --- |
 | GET | `/v1/products` | `GetProducts` | Получение списка продуктов |
 | POST | `/v1/products` | `CreateProduct` | Создание нового продукта |
+| POST | `/v1/products/bulk_create` | `BulkCreateProducts` | Массовое создание продуктов |
 | GET | `/v1/products/{id}` | `GetProductById` | Получение продукта по ID |
 | PATCH | `/v1/products/{id}` | `UpdateProduct` | Обновление продукта |
 | POST | `/v1/products/cards/slugs/bulk_update` | `BulkUpdateProductCardSlugs` | Массовое изменение URL карточек товаров |
@@ -18,6 +19,7 @@
 | POST | `/v1/products/cards/{product_card_id}/similar/remove` | `DeleteSimilarProductCards` | Удаление похожих карточек товара |
 | GET | `/v1/variants` | `GetVariants` | Получение списка товаров |
 | POST | `/v1/variants` | `CreateVariant` | Создание нового товара |
+| POST | `/v1/variants/bulk_create` | `BulkCreateVariants` | Массовое создание товаров |
 | GET | `/v1/variants/{id}` | `GetVariantById` | Получение товара по ID |
 | PATCH | `/v1/variants/{id}` | `UpdateVariant` | Обновление товара |
 | DELETE | `/v1/variants/{id}` | `DeleteVariant` | Безвозвратное удаление архивного товара |

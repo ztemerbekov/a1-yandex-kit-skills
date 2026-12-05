@@ -33,9 +33,10 @@ service group, regenerated on every call, with unprintable chunks listed in
 number, barcode) come from `GetOrderDeliveryLabels`: one PDF per delivery chunk,
 cached after the first request for that chunk and size, signed and expiring
 (`expires_at`), with chunks that have no label in `skipped` — `GENERATION_FAILED`
-there is temporary and worth retrying. The sizes a service accepts in
-`label_format` come from `GetDeliveryLabelFormats`; a service in mode
-`PROVIDER_DEFAULT` ignores the parameter and prints its own size. Read the
+there is temporary and worth retrying. The format IDs a service accepts in
+`label_format` — the `type` of each `formats` entry — come from
+`GetDeliveryLabelFormats`; a service in mode `PROVIDER_DEFAULT` ignores the parameter
+and prints its own format. Read the
 delivery address from `delivery_info.address.locality`/`.address` — they follow
 the chosen `method`; of the `courier_*`, `pickup_point_*` and `self_pick_up_*`
 groups only the one matching `method` is returned; the delivery

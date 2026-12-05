@@ -3,7 +3,7 @@ name: a1-yandex-kit-promo-launcher
 description: "Launch and manage Yandex KIT promotions. Use when the user asks «Запусти скидку», «Создай промокод» or «Добавь подарок»; wants to inspect promotions («Покажи акции»); or change dates, conditions, bindings or status («Продли акцию», «Останови промо»)."
 metadata:
   author: Zinnur Temerbekov
-  version: "1.14.0"
+  version: "1.15.0"
 ---
 
 # A1 Yandex KIT Promo Launcher
@@ -118,9 +118,10 @@ Treat `ORDER` and `PRODUCTS` as different mechanisms. Before creating either, re
 - for `PRODUCTS`, an exact scope using the same target checks as discounts.
 
 Optional `minimum_order_amount`, `max_discount_amount`, `first_order_only`,
-`one_time_use` and `show_in_pdp` come only from the owner. Where omitted, preserve and
-report the documented API defaults (`0.00` and `false`); `show_in_pdp` applies only to
-`PRODUCTS`. Never send product bindings for an `ORDER` promocode.
+`one_time_use`, `show_in_pdp` and `subscribed_only` (only buyers subscribed to the
+store's promotional emails may use the code) come only from the owner. Where omitted,
+preserve and report the documented API defaults (`0.00` and `false`); `show_in_pdp`
+applies only to `PRODUCTS`. Never send product bindings for an `ORDER` promocode.
 
 Read both active and inactive promocodes before creation. Compare a matching code
 against all material conditions and factual bindings. Return an equivalent existing

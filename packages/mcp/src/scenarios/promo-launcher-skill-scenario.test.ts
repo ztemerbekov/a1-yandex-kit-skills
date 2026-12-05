@@ -313,6 +313,7 @@ test("an exact limited ORDER promocode is created, activated once, and re-read",
       one_time_use: true,
       first_order_only: true,
       show_in_pdp: false,
+      subscribed_only: false,
     },
   });
   assert.deepEqual(mcp.calls[4]?.arguments, {
@@ -360,6 +361,7 @@ test("a PRODUCTS promocode validates and binds a category without an activation 
       one_time_use: false,
       first_order_only: false,
       show_in_pdp: true,
+      subscribed_only: false,
     },
   });
   assert.deepEqual(mcp.calls[5]?.arguments, {
@@ -482,6 +484,42 @@ test("an equivalent promocode command returns the existing code without a duplic
 
   assert.equal(result.kind, "completed");
   assert.equal(result.promotionId, "existing-code");
+  assert.equal(mcp.writeCalls.length, 0);
+});
+
+test("a same-code promocode limited to newsletter subscribers is not reused as equivalent", async () => {
+  const mcp = new FakeP1Mcp({
+    promocodes: [
+      {
+        id: "existing-code",
+        code: "WELCOME10",
+        title: "Первый заказ",
+        discount_value: { value: "10.00", type: "PERCENT" },
+        minimum_order_amount: "0.00",
+        status: "ACTIVE",
+        type: "ORDER",
+        usage_count: 0,
+        max_usage: 100,
+        one_time_use: false,
+        first_order_only: false,
+        show_in_pdp: false,
+        subscribed_only: true,
+        promocode_dates: {
+          start_date: "2026-07-31T21:00:00.000Z",
+          end_date: "2026-08-31T20:59:00.000Z",
+        },
+      },
+    ],
+  });
+  const result = await runPromoLauncherScenario({
+    request:
+      "Запусти промокод WELCOME10 «Первый заказ» 10% на заказ " +
+      "с 1 августа 2026 00:00 до 31 августа 2026 23:59 по Москве, лимит 100",
+    now: NOW,
+    mcp,
+  });
+
+  assert.equal(result.kind, "needs_input");
   assert.equal(mcp.writeCalls.length, 0);
 });
 

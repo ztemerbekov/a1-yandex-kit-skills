@@ -592,13 +592,13 @@ test("get_order_delivery_labels omits label_format when no size is requested", a
   assert.equal(new URL(calls[0]!.url).searchParams.has("label_format"), false);
 });
 
-test("get_order_delivery_labels rejects a size outside the enum before the network call", async () => {
+test("get_order_delivery_labels rejects an empty format ID before the network call", async () => {
   const { calls, mcp } = await setup({});
   let errored = false;
   try {
     const res = await mcp.callTool({
       name: "get_order_delivery_labels",
-      arguments: { id: "o1", label_format: "A4" },
+      arguments: { id: "o1", label_format: "" },
     });
     errored = (res as { isError?: boolean }).isError === true;
   } catch {
