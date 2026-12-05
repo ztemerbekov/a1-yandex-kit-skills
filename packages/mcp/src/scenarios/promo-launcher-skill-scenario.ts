@@ -942,7 +942,12 @@ function parsePromocodePlan({
       showInPdp: /показыва[а-яёa-z]*\s+на странице товара/iu.test(request)
         ? true
         : undefined,
-      showInCart: /показыва[а-яёa-z]*\s+в\s+корзин/iu.test(request) ? true : undefined,
+      // An omitted show_in_cart copies show_in_pdp, so a negation must be sent as false.
+      showInCart: /не\s+показыва[а-яёa-z]*\s+в\s+корзин/iu.test(request)
+        ? false
+        : /показыва[а-яёa-z]*\s+в\s+корзин/iu.test(request)
+          ? true
+          : undefined,
       // «не только для подписчиков» is the opposite of a subscribers-only code.
       subscribedOnly: /(?<!не\s+)только\s+(?:для\s+)?подписчик/iu.test(request) ? true : undefined,
     },
