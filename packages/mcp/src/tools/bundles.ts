@@ -188,10 +188,11 @@ export function registerBundleTools(server: McpServer, client: KitClient): void 
         "Update a bundle (plain application/json PATCH): send only the fields to change — " +
         "title, description, discount, discount_mode, bundle_dates, status (ACTIVE|INACTIVE; " +
         "archive with bundle_action), quantity, type, components, slug, seo_title, " +
-        "seo_description. Bound cards, categories and collections are not changed here — use " +
-        "manage_bundle_component_objects. A `components` item carries no id, so sending " +
-        "`components` describes the list anew: read get_bundle afterwards and re-bind objects " +
-        "if the component IDs changed. Returns the updated bundle. " +
+        "seo_description. Bound cards, categories and collections are not changed by other " +
+        "fields — use manage_bundle_component_objects. Sending `components` REPLACES every " +
+        "component: the old component IDs and everything bound to them are gone, the new " +
+        "components start empty. Read the bindings with get_bundle first and re-bind them to " +
+        "the new component IDs afterwards. Returns the updated bundle. " +
         'Call get_operation_schema("UpdateBundle") for the exact request shape.',
       inputSchema: {
         id: z.string().describe(BUNDLE_ID_DESCRIPTION),

@@ -487,40 +487,60 @@ test("an equivalent promocode command returns the existing code without a duplic
   assert.equal(mcp.writeCalls.length, 0);
 });
 
-test("a same-code promocode limited to newsletter subscribers is not reused as equivalent", async () => {
-  const mcp = new FakeP1Mcp({
-    promocodes: [
-      {
-        id: "existing-code",
-        code: "WELCOME10",
-        title: "Первый заказ",
-        discount_value: { value: "10.00", type: "PERCENT" },
-        minimum_order_amount: "0.00",
-        status: "ACTIVE",
-        type: "ORDER",
-        usage_count: 0,
-        max_usage: 100,
-        one_time_use: false,
-        first_order_only: false,
-        show_in_pdp: false,
-        subscribed_only: true,
-        promocode_dates: {
-          start_date: "2026-07-31T21:00:00.000Z",
-          end_date: "2026-08-31T20:59:00.000Z",
+test("a same-code promocode differing only in subscribed_only or show_in_cart is not equivalent", async () => {
+  for (const difference of [{ subscribed_only: true }, { show_in_cart: true }]) {
+    const mcp = new FakeP1Mcp({
+      promocodes: [
+        {
+          id: "existing-code",
+          code: "WELCOME10",
+          title: "Первый заказ",
+          discount_value: { value: "10.00", type: "PERCENT" },
+          minimum_order_amount: "0.00",
+          status: "ACTIVE",
+          type: "ORDER",
+          usage_count: 0,
+          max_usage: 100,
+          one_time_use: false,
+          first_order_only: false,
+          show_in_pdp: false,
+          ...difference,
+          promocode_dates: {
+            start_date: "2026-07-31T21:00:00.000Z",
+            end_date: "2026-08-31T20:59:00.000Z",
+          },
         },
-      },
-    ],
-  });
-  const result = await runPromoLauncherScenario({
+      ],
+    });
+    const result = await runPromoLauncherScenario({
+      request:
+        "Запусти промокод WELCOME10 «Первый заказ» 10% на заказ " +
+        "с 1 августа 2026 00:00 до 31 августа 2026 23:59 по Москве, лимит 100",
+      now: NOW,
+      mcp,
+    });
+
+    assert.equal(result.kind, "needs_input", JSON.stringify(difference));
+    assert.equal(mcp.writeCalls.length, 0);
+  }
+});
+
+test("«не только для подписчиков» creates a promocode open to every buyer", async () => {
+  const mcp = new FakeP1Mcp();
+  await runPromoLauncherScenario({
     request:
-      "Запусти промокод WELCOME10 «Первый заказ» 10% на заказ " +
-      "с 1 августа 2026 00:00 до 31 августа 2026 23:59 по Москве, лимит 100",
+      "Создай неактивный промокод WELCOME10 «Первый заказ» 10% на заказ " +
+      "с 1 августа 2026 00:00 до 31 августа 2026 23:59 по Москве, лимит 100, " +
+      "не только для подписчиков",
     now: NOW,
     mcp,
   });
 
-  assert.equal(result.kind, "needs_input");
-  assert.equal(mcp.writeCalls.length, 0);
+  const create = mcp.calls.find((call) => call.name === "create_promocode");
+  assert.equal(
+    (create?.arguments.promocode as { subscribed_only?: boolean } | undefined)?.subscribed_only,
+    false,
+  );
 });
 
 test("a promocode create timeout is never retried", async () => {

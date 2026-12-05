@@ -115,9 +115,9 @@ card rejects the whole request with 400 and applies nothing, and `errors` names 
 offending `product_card_id` with its code (`PRODUCT_CARD_NOT_FOUND`, `DUPLICATE_ITEM`,
 `INVALID_SLUG`, `DUPLICATE_SLUG`, `SLUG_ALREADY_TAKEN`). Old links keep working
 after the change. Do not verify the write through `Variant.slug`: the field is
-deprecated (the spec now says it carries the card slug, not the variant's own). Re-read
-`relative_link_url` instead — it carries the new slug at once
-(`/products/<card slug>-<number>?variant=<number>`).
+deprecated — it carries the card slug, not a slug of the variant, and follows the change,
+but the spec may drop it. Re-read `relative_link_url` instead — it carries the new slug
+at once (`/products/<card slug>-<number>?variant=<number>`).
 
 Product videos are a separate tag: use `POST /v1/videos` for a local file
 (`multipart/form-data`) or `POST /v1/videos/from_url` for a public link. Both accept

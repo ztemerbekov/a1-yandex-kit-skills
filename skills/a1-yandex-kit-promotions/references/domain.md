@@ -41,9 +41,10 @@ back from `.../cards`, `.../categories` and `.../collections`. A `PRODUCT_CARDS`
 the bundle `INACTIVE`, bind, verify, then activate. `discount_mode` decides stacking:
 `SUM_WITH_ANOTHER_DISCOUNT` applies the bundle discount on top of other discounts,
 `DONT_SUM_WITH_ANOTHER_DISCOUNT` to the price without them. `UpdateBundle` is a plain
-JSON PATCH and leaves bound objects alone; a `components` item carries no id, so sending
-`components` describes the list anew — re-read the bundle and re-bind if the component IDs
-changed. Statuses are `ACTIVE`/`INACTIVE`/`ARCHIVED`: `ArchiveBundle` archives,
+JSON PATCH; other fields leave bound objects alone, but sending `components` **replaces
+every component** — the old component IDs and all their bound cards, categories and
+collections are gone, the new components start empty. Read the bindings first and re-bind
+them to the new IDs. Statuses are `ACTIVE`/`INACTIVE`/`ARCHIVED`: `ArchiveBundle` archives,
 `UnarchiveBundle` brings the bundle back as `INACTIVE` (activate it with a PATCH), and
 there is no delete. `GetBundles` without a `status` filter omits archived bundles.
 `usage_count` counts discount applications — two bundles in one order count twice.

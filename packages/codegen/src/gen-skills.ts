@@ -443,9 +443,9 @@ card rejects the whole request with 400 and applies nothing, and \`errors\` name
 offending \`product_card_id\` with its code (\`PRODUCT_CARD_NOT_FOUND\`, \`DUPLICATE_ITEM\`,
 \`INVALID_SLUG\`, \`DUPLICATE_SLUG\`, \`SLUG_ALREADY_TAKEN\`). Old links keep working
 after the change. Do not verify the write through \`Variant.slug\`: the field is
-deprecated (the spec now says it carries the card slug, not the variant's own). Re-read
-\`relative_link_url\` instead — it carries the new slug at once
-(\`/products/<card slug>-<number>?variant=<number>\`).
+deprecated — it carries the card slug, not a slug of the variant, and follows the change,
+but the spec may drop it. Re-read \`relative_link_url\` instead — it carries the new slug
+at once (\`/products/<card slug>-<number>?variant=<number>\`).
 
 Product videos are a separate tag: use \`POST /v1/videos\` for a local file
 (\`multipart/form-data\`) or \`POST /v1/videos/from_url\` for a public link. Both accept
@@ -612,9 +612,10 @@ back from \`.../cards\`, \`.../categories\` and \`.../collections\`. A \`PRODUCT
 the bundle \`INACTIVE\`, bind, verify, then activate. \`discount_mode\` decides stacking:
 \`SUM_WITH_ANOTHER_DISCOUNT\` applies the bundle discount on top of other discounts,
 \`DONT_SUM_WITH_ANOTHER_DISCOUNT\` to the price without them. \`UpdateBundle\` is a plain
-JSON PATCH and leaves bound objects alone; a \`components\` item carries no id, so sending
-\`components\` describes the list anew — re-read the bundle and re-bind if the component IDs
-changed. Statuses are \`ACTIVE\`/\`INACTIVE\`/\`ARCHIVED\`: \`ArchiveBundle\` archives,
+JSON PATCH; other fields leave bound objects alone, but sending \`components\` **replaces
+every component** — the old component IDs and all their bound cards, categories and
+collections are gone, the new components start empty. Read the bindings first and re-bind
+them to the new IDs. Statuses are \`ACTIVE\`/\`INACTIVE\`/\`ARCHIVED\`: \`ArchiveBundle\` archives,
 \`UnarchiveBundle\` brings the bundle back as \`INACTIVE\` (activate it with a PATCH), and
 there is no delete. \`GetBundles\` without a \`status\` filter omits archived bundles.
 \`usage_count\` counts discount applications — two bundles in one order count twice.

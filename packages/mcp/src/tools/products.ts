@@ -153,8 +153,9 @@ export function registerProductTools(server: McpServer, client: KitClient): void
         "request — the only way to change a card's storefront URL (update_variant has no slug " +
         "field). Address cards by product_card_id, read from Variant.product_card_id " +
         "(get_variant/list_variants) — NOT a product id. Do not verify the write by " +
-        "Variant.slug: the field is deprecated (the spec says it carries the card slug, not the " +
-        "variant's own); re-read relative_link_url, which carries the new slug immediately. If a " +
+        "Variant.slug: the field is deprecated — it carries the card slug and follows the " +
+        "change, but may be dropped; re-read relative_link_url, which carries the new slug " +
+        "immediately. If a " +
         "single item is invalid (card not found, card listed twice, slug malformed, repeated in " +
         "the batch or already taken by another card) the whole request is rejected with 400 and " +
         "NOTHING is applied; the response `errors` list names every offending card " +

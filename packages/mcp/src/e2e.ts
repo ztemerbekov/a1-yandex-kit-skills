@@ -225,7 +225,6 @@ async function main(): Promise<void> {
   let similarCardId: string | undefined;
   let webhookId: string | undefined;
   let bundleId: string | undefined;
-  let bundleArchived = false;
   let failed = false;
 
   try {
@@ -289,9 +288,9 @@ async function main(): Promise<void> {
     });
     assertOk(slugResult.ok === true, `bulk_update_card_slugs answers {ok:true} (${JSON.stringify(slugResult)})`);
     const slugBack = await tool(client, "get_variant", { id: variantId });
-    // Variant.slug is deprecated (the spec says it carries the card slug); the tool
-    // description sends agents to relative_link_url, so only that is asserted and
-    // Variant.slug is logged to track the live behaviour.
+    // Variant.slug is deprecated: it carries the card slug and follows the change
+    // (seen live 2026-12), but the tool description sends agents to relative_link_url,
+    // so only that is asserted and Variant.slug is just logged.
     const link = String(slugBack.relative_link_url);
     assertOk(link.includes(`/${slug}-`), `card slug shows up in relative_link_url (${link} has ${slug})`);
     step(8, `bulk_update_card_slugs + get_variant: relative_link_url=${link}, Variant.slug=${String(slugBack.slug)}`);
@@ -431,20 +430,21 @@ async function main(): Promise<void> {
     );
     step(18, "update_bundle title: component and its binding kept");
 
-    // What resending `components` does to component IDs and bindings is logged,
-    // not asserted: the tool description only promises a re-read is needed.
+    // Tool descriptions promise that resending `components` replaces them, IDs and
+    // bindings included; a change in this live behaviour must fail e2e.
     await tool(client, "update_bundle", {
       id: bundleId,
       bundle: { components: [{ component_type: "CATEGORIES_AND_COLLECTIONS", display_sequence: 1 }] },
     });
     const afterComponents = await tool<BundleBack>(client, "get_bundle", { id: bundleId });
     const resent = afterComponents.components ?? [];
-    step(
-      19,
-      `update_bundle components: ${resent.length} component(s), id ` +
-        `${resent[0]?.id === componentId ? "kept" : "changed"}, category binding ` +
-        `${resent[0]?.categories?.items?.includes(categoryId) === true ? "kept" : "dropped"}`,
+    assertOk(resent.length === 1, `resent components readback (${resent.length} component(s))`);
+    assertOk(resent[0]?.id !== componentId, "resending components issues new component IDs");
+    assertOk(
+      resent[0]?.categories?.items?.length === 0,
+      `resending components drops the bindings (left: ${JSON.stringify(resent[0]?.categories?.items)})`,
     );
+    step(19, "update_bundle components: components replaced, bindings dropped");
 
     const listedBefore = await tool<BundlePage>(client, "list_bundles", { per_page: 100 });
     assertOk(
@@ -452,7 +452,6 @@ async function main(): Promise<void> {
       "list_bundles without status lists the INACTIVE bundle",
     );
     await toolRetrying(client, "bundle_action", { id: bundleId, action: "archive" });
-    bundleArchived = true;
     const archivedBundle = await tool<BundleBack>(client, "get_bundle", { id: bundleId });
     assertOk(archivedBundle.status === "ARCHIVED", `archived bundle status (${String(archivedBundle.status)})`);
     const listedDefault = await tool<BundlePage>(client, "list_bundles", { per_page: 100 });
@@ -471,11 +470,9 @@ async function main(): Promise<void> {
     step(20, "bundle_action archive: ARCHIVED, only the ARCHIVED filter lists it");
 
     await toolRetrying(client, "bundle_action", { id: bundleId, action: "unarchive" });
-    bundleArchived = false;
     const restored = await tool<BundleBack>(client, "get_bundle", { id: bundleId });
     assertOk(restored.status === "INACTIVE", `unarchive restores INACTIVE (${String(restored.status)})`);
     await toolRetrying(client, "bundle_action", { id: bundleId, action: "archive" });
-    bundleArchived = true;
     step(21, "bundle_action unarchive: back as INACTIVE, archived again");
   } catch (err) {
     failed = true;
@@ -491,10 +488,15 @@ async function main(): Promise<void> {
         console.log(`cleanup: webhook delete failed: ${err instanceof Error ? err.message : err}`);
       }
     }
-    if (bundleId && !bundleArchived) {
+    if (bundleId) {
+      // Re-read instead of trusting a flag: an archive or unarchive whose response was
+      // lost may still have been applied.
       try {
-        await toolRetrying(client, "bundle_action", { id: bundleId, action: "archive" });
-        console.log("cleanup: bundle archived");
+        const left = await tool<{ status?: string }>(client, "get_bundle", { id: bundleId });
+        if (left.status !== "ARCHIVED") {
+          await toolRetrying(client, "bundle_action", { id: bundleId, action: "archive" });
+          console.log(`cleanup: bundle archived (was ${String(left.status)})`);
+        }
       } catch (err) {
         failed = true;
         console.log(`cleanup: bundle archive failed: ${err instanceof Error ? err.message : err}`);
