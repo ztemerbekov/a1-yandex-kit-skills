@@ -42,6 +42,7 @@ reference model и не сравнивает ответ посимвольно.
 | Код того же имени, отличающийся только `subscribed_only` или `show_in_cart`, не считается эквивалентом | `a same-code promocode differing only in subscribed_only or show_in_cart is not equivalent` | автоматизировано |
 | «Не только для подписчиков» не превращается в `subscribed_only=true` | `«не только для подписчиков» creates a promocode open to every buyer` | автоматизировано |
 | «Не показывать в корзине» при `show_in_pdp=true` уходит явным `show_in_cart=false`, а не пропуском | `«не показывать в корзине» sends show_in_cart=false next to show_in_pdp=true` | автоматизировано |
+| «Не показывать на странице товара» не превращается в `show_in_pdp=true` | `«не показывать на странице товара» keeps show_in_pdp=false` | автоматизировано |
 | Документированные API-дефолты передаются и перечисляются | Проверки `minimum_order_amount`, `first_order_only`, `one_time_use`, `show_in_pdp`, `show_in_cart`, `subscribed_only` в ORDER/PRODUCTS tracers | автоматизировано |
 | Timeout создания не ретраится | `a promocode create timeout is never retried` | автоматизировано |
 | Ясность вопроса о конфликте и итогового отчёта | Запуск ORDER и PRODUCTS формулировок в model host, сверка с fake MCP | manual acceptance pending |

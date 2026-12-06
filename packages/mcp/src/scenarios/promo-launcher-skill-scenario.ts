@@ -939,9 +939,12 @@ function parsePromocodePlan({
       firstOrderOnly: /только первый заказ|для первого заказа/iu.test(request)
         ? true
         : undefined,
-      showInPdp: /показыва[а-яёa-z]*\s+на странице товара/iu.test(request)
-        ? true
-        : undefined,
+      // A negated phrase is an explicit false, never the positive flag.
+      showInPdp: /не\s+показыва[а-яёa-z]*\s+на\s+странице\s+товара/iu.test(request)
+        ? false
+        : /показыва[а-яёa-z]*\s+на странице товара/iu.test(request)
+          ? true
+          : undefined,
       // An omitted show_in_cart copies show_in_pdp, so a negation must be sent as false.
       showInCart: /не\s+показыва[а-яёa-z]*\s+в\s+корзин/iu.test(request)
         ? false

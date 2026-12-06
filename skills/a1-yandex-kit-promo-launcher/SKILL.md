@@ -120,10 +120,11 @@ Treat `ORDER` and `PRODUCTS` as different mechanisms. Before creating either, re
 Optional `minimum_order_amount`, `max_discount_amount`, `first_order_only`,
 `one_time_use`, `show_in_pdp`, `show_in_cart` (offer the code among the cart's
 suggestions) and `subscribed_only` (only buyers subscribed to the store's promotional
-emails may use the code; «не только для подписчиков» means `false`) come only from the
-owner. Where omitted, preserve and report the documented API defaults (`0.00` and
-`false`; an omitted `show_in_cart` copies `show_in_pdp`, so «не показывать в корзине»
-is sent as an explicit `false`, never omitted); `show_in_pdp` applies only to
+emails may use the code) come only from the owner. A negated phrase («не показывать на
+странице товара», «не показывать в корзине», «не только для подписчиков») means `false`,
+never the flag itself. Where omitted, preserve and report the documented API defaults
+(`0.00` and `false`; an omitted `show_in_cart` copies `show_in_pdp`, so «не показывать в
+корзине» is sent as an explicit `false`, never omitted); `show_in_pdp` applies only to
 `PRODUCTS`. Never send product bindings for an `ORDER` promocode.
 
 Read both active and inactive promocodes before creation. Compare a matching code

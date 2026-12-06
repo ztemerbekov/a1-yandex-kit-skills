@@ -394,6 +394,27 @@ test("«не показывать в корзине» sends show_in_cart=false n
   assert.equal(result.kind, "completed");
 });
 
+test("«не показывать на странице товара» keeps show_in_pdp=false", async () => {
+  const mcp = new FakeP1Mcp({ categories: [category()] });
+  const result = await runPromoLauncherScenario({
+    request:
+      `Создай неактивный промокод SUMMER «Лето» 500 рублей на категорию ${CATEGORY_ID} ` +
+      "с 1 августа 2026 00:00 по Москве бессрочно, лимит 50, " +
+      "не показывать на странице товара",
+    now: NOW,
+    mcp,
+  });
+
+  const create = mcp.calls.find((call) => call.name === "create_promocode");
+  const sent = create?.arguments.promocode as
+    | { show_in_pdp?: boolean; show_in_cart?: boolean }
+    | undefined;
+  assert.equal(sent?.show_in_pdp, false);
+  // Omitted show_in_cart copies show_in_pdp, so the code stays out of the cart too.
+  assert.equal(sent?.show_in_cart, undefined);
+  assert.equal(result.kind, "completed");
+});
+
 test("an ambiguous binding stops dependent promocode activation and reports partial state", async () => {
   const timeout = new Error("network timeout");
   timeout.name = "TimeoutError";
