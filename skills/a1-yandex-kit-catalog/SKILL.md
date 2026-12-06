@@ -5,7 +5,7 @@ compatibility: "Requires Node.js >= 20"
 allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
-  version: "1.14.0"
+  version: "1.15.0"
 ---
 
 # A1 Yandex KIT — Catalog
@@ -101,14 +101,14 @@ Load only the page the task needs:
   identifiers, content types, lifecycle rules and edge cases. Read it before
   planning any write.
 - [`references/endpoints.md`](references/endpoints.md) — the full operation
-  tables of this domain (81 operations: method, path, operationId,
+  tables of this domain (83 operations: method, path, operationId,
   Russian summary). Load it when you need an exact path or operationId.
 
 ## Related MCP tools
 
 Curated `mcp-yandex-kit` tools for these tags (the server also exposes the meta trio —
 `search_operations`, `get_operation_schema`, `kit_request` — reaching all
-179 operations):
+192 operations):
 
 - `list_products` — List product records (paginated); for export requests, use this for explicit raw product-group or catalog-structure dumps.
 - `get_product` — Get a single product by its ID, including its category bindings.

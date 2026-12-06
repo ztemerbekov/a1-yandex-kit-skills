@@ -2,7 +2,7 @@
 
 # A1 Yandex KIT MCP — Tool Reference
 
-The `mcp-yandex-kit` MCP server exposes **97 tools** for the Yandex KIT e-commerce API. Curated tools cover the everyday catalog, order and promotions workflows; the meta trio — `search_operations`, `get_operation_schema` and `kit_request` — reaches all 179 API operations, including those without a dedicated tool.
+The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-commerce API. Curated tools cover the everyday catalog, order and promotions workflows; the meta trio — `search_operations`, `get_operation_schema` and `kit_request` — reaches all 192 API operations, including those without a dedicated tool.
 
 ## Alerts (`alerts.ts`)
 
@@ -19,6 +19,17 @@ The `mcp-yandex-kit` MCP server exposes **97 tools** for the Yandex KIT e-commer
 | `get_blog` | yes | Get one store news article by ID. |
 | `create_blog` | no | Create a store news article. |
 | `update_blog` | no | Update a store news article. |
+
+## Bundles (`bundles.ts`)
+
+| Tool | Read-only | Description |
+| --- | --- | --- |
+| `list_bundles` | yes | List the store's bundles (наборы: a percent discount on a set of products bought together), newest first by default (paginated). |
+| `get_bundle` | yes | Get a bundle by its ID: title, description, discount (percent), discount_mode, bundle_dates, status, type, quantity, usage_count (how many times the discount was applied), slug, SEO fields and its components (id, component_type, min_sum, display_sequence). |
+| `create_bundle` | no | Create a bundle (набор) together with its components. |
+| `update_bundle` | no | Update a bundle (plain application/json PATCH): send only the fields to change — title, description, discount, discount_mode, bundle_dates, status (ACTIVE\|INACTIVE; archive with bundle_action), quantity, type, components, slug, seo_title, seo_description. |
+| `bundle_action` | no | Archive a bundle (soft delete: status becomes ARCHIVED, the discount stops applying, the bundle stays restorable) or unarchive it — it comes back INACTIVE, so activate it afterwards with update_bundle status ACTIVE. |
+| `manage_bundle_component_objects` | no | Bind objects to a bundle component or unbind them (up to 500 IDs per call). |
 
 ## Categories (`categories.ts`)
 
@@ -96,9 +107,9 @@ The `mcp-yandex-kit` MCP server exposes **97 tools** for the Yandex KIT e-commer
 
 | Tool | Read-only | Description |
 | --- | --- | --- |
-| `search_operations` | yes | Search the full catalog of all 179 Yandex KIT API operations by keyword. |
+| `search_operations` | yes | Search the full catalog of all 192 Yandex KIT API operations by keyword. |
 | `get_operation_schema` | yes | Get full metadata for one KIT API operation by operationId: HTTP method, path, path/query parameters, request content type, pagination info, and the fully dereferenced JSON schemas of the request body and response. |
-| `kit_request` | no | Escape hatch that executes ANY of the 179 Yandex KIT API operations by operationId, including operations without a dedicated tool. |
+| `kit_request` | no | Escape hatch that executes ANY of the 192 Yandex KIT API operations by operationId, including operations without a dedicated tool. |
 
 ## Orders (`orders.ts`)
 
@@ -133,7 +144,7 @@ The `mcp-yandex-kit` MCP server exposes **97 tools** for the Yandex KIT e-commer
 | `list_promocodes` | yes | List promocodes of the store filtered by status (paginated). |
 | `get_promocode` | yes | Get a single promocode by its ID (code, title, discount value, dates, type, usage limits). |
 | `create_promocode` | no | Create a new promocode. |
-| `update_promocode` | no | Update an existing promocode (plain application/json PATCH): send only the fields to change (code, title, discount_value, promocode_dates, status, binding_mode, limits). |
+| `update_promocode` | no | Update an existing promocode (plain application/json PATCH): send only the fields to change (code, title, discount_value, promocode_dates, status, binding_mode, limits, show_in_pdp, show_in_cart, subscribed_only). |
 | `manage_promocode_objects` | no | Attach objects to a promocode or detach them. |
 
 ## Similar-cards (`similar-cards.ts`)
@@ -180,10 +191,10 @@ The `mcp-yandex-kit` MCP server exposes **97 tools** for the Yandex KIT e-commer
 | Tool | Read-only | Description |
 | --- | --- | --- |
 | `list_warehouses` | yes | List warehouses of the store (paginated). |
-| `get_warehouse` | yes | Get a single warehouse by its ID (title, slug, status). |
+| `get_warehouse` | yes | Get a single warehouse by its ID (title, slug, status, has_enabled_deliveries). |
 | `create_warehouse` | no | Create a new warehouse. |
 | `update_warehouse` | no | Update an existing warehouse via JSON Merge Patch: send only the fields to change; setting a field to null removes it. |
-| `warehouse_action` | no | Archive a warehouse (soft delete: status becomes ARCHIVED, warehouse can no longer be used for stock) or unarchive it (status becomes ACTIVE again). |
+| `warehouse_action` | no | Archive a warehouse (the cabinet's «Удалить склад»: status becomes ARCHIVED, the warehouse can no longer be used for stock and all its shipping methods are switched off) or unarchive it (status becomes ACTIVE again, but shipping methods stay off until the owner sets them up in the cabinet). |
 
 ## Webhooks (`webhooks.ts`)
 
@@ -198,7 +209,7 @@ The `mcp-yandex-kit` MCP server exposes **97 tools** for the Yandex KIT e-commer
 
 ## Operation coverage
 
-**105 of 179 operations** have dedicated tools. The remaining 74 operations below are reachable via `kit_request` (discover them with `search_operations`, inspect with `get_operation_schema`).
+**116 of 192 operations** have dedicated tools. The remaining 76 operations below are reachable via `kit_request` (discover them with `search_operations`, inspect with `get_operation_schema`).
 
 ### Бейджи
 
@@ -299,6 +310,8 @@ The `mcp-yandex-kit` MCP server exposes **97 tools** for the Yandex KIT e-commer
 | Operation | Method | Path | Summary (RU) |
 | --- | --- | --- | --- |
 | `AddSimilarProductCards` | POST | `/v1/products/cards/{product_card_id}/similar/add` | Добавление похожих карточек товара |
+| `BulkCreateProducts` | POST | `/v1/products/bulk_create` | Массовое создание продуктов |
+| `BulkCreateVariants` | POST | `/v1/variants/bulk_create` | Массовое создание товаров |
 | `BulkUpdateStocks` | POST | `/v1/variants/stocks/bulk_update` | Массовое обновление остатков |
 | `CreateVariantAttachment` | POST | `/v1/variants/{id}/attachments` | Прикрепление документа к товару |
 | `DeleteSimilarProductCards` | POST | `/v1/products/cards/{product_card_id}/similar/remove` | Удаление похожих карточек товара |

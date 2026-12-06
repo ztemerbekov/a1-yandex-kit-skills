@@ -95,7 +95,9 @@ export function registerPromocodeTools(server: McpServer, client: KitClient): vo
         "Create a new promocode. Required: code, title, discount_value ({value, type: PERCENT|VALUE}), " +
         "promocode_dates ({start_date, optional end_date}) and type (ORDER|PRODUCTS). " +
         "Optional: binding_mode, minimum_order_amount, max_usage, max_discount_amount, " +
-        "one_time_use, first_order_only, show_in_pdp. " +
+        "one_time_use, first_order_only, show_in_pdp, show_in_cart (show the code among the " +
+        "cart's suggestions; defaults to show_in_pdp), subscribed_only (only buyers subscribed " +
+        "to the store's promotional emails can use it; default false). " +
         "The live API rejects codes containing lowercase letters even though the spec documents " +
         "no format constraint — use uppercase Latin letters and digits (e.g. WELCOME5). " +
         'Call get_operation_schema("CreatePromocode") for the exact request shape.',
@@ -126,7 +128,9 @@ export function registerPromocodeTools(server: McpServer, client: KitClient): vo
       title: "Update promocode",
       description:
         "Update an existing promocode (plain application/json PATCH): send only the fields to change " +
-        "(code, title, discount_value, promocode_dates, status, binding_mode, limits). " +
+        "(code, title, discount_value, promocode_dates, status, binding_mode, limits, " +
+        "show_in_pdp, show_in_cart, subscribed_only). An omitted show_in_cart or " +
+        "subscribed_only keeps its current value. " +
         'Call get_operation_schema("UpdatePromocode") for the exact request shape.',
       inputSchema: {
         id: z.string().describe("Promocode ID (UUID)."),

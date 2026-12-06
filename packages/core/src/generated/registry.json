@@ -1,7 +1,7 @@
 {
   "specTitle": "Yandex KITᵝ API",
   "specVersion": "1.0.0",
-  "opsCount": 179,
+  "opsCount": 192,
   "ops": {
     "GetCategories": {
       "id": "GetCategories",
@@ -678,6 +678,21 @@
       "paginated": false,
       "itemsProp": "category_ids"
     },
+    "BulkCreateProducts": {
+      "id": "BulkCreateProducts",
+      "method": "post",
+      "path": "/v1/products/bulk_create",
+      "tag": "Товары",
+      "summaryRu": "Массовое создание продуктов",
+      "descriptionRu": "Создает до 50 продуктов за запрос. Ошибка одного элемента не отменяет создание остальных.\nКаждый повторный запрос создает новые продукты для успешно обработанных элементов.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BulkCreateProductsRequest",
+      "responseSchemaRef": "#/components/schemas/BulkCatalogCreateResponse",
+      "paginated": false,
+      "itemsProp": "items"
+    },
     "GetProductById": {
       "id": "GetProductById",
       "method": "get",
@@ -893,6 +908,21 @@
       "responseSchemaRef": "#/components/schemas/Variant",
       "paginated": false,
       "itemsProp": null
+    },
+    "BulkCreateVariants": {
+      "id": "BulkCreateVariants",
+      "method": "post",
+      "path": "/v1/variants/bulk_create",
+      "tag": "Товары",
+      "summaryRu": "Массовое создание товаров",
+      "descriptionRu": "Создает до 50 товаров за запрос. Для каждого элемента укажите идентификатор существующего продукта.\nОшибка одного элемента не отменяет создание остальных.\nКаждый повторный запрос создает новые товары для успешно обработанных элементов.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BulkCreateVariantsRequest",
+      "responseSchemaRef": "#/components/schemas/BulkCatalogCreateResponse",
+      "paginated": false,
+      "itemsProp": "items"
     },
     "GetVariantById": {
       "id": "GetVariantById",
@@ -1172,7 +1202,17 @@
           "minimum": null,
           "maximum": null,
           "default": null,
-          "descriptionRu": "Фильтр по статусу склада."
+          "descriptionRu": "Фильтр по состоянию склада:\n* `ACTIVE` — неудаленные склады, в том числе с выключенными способами отгрузки;\n* `ARCHIVED` — удаленные склады."
+        },
+        {
+          "name": "has_enabled_deliveries",
+          "required": false,
+          "type": "boolean",
+          "enum": null,
+          "minimum": null,
+          "maximum": null,
+          "default": null,
+          "descriptionRu": "Фильтр по включенным способам отгрузки: службы доставки, собственная доставка и самовывоз.\n * `true` — склады, где есть хотя бы один включенный способ отгрузки.\n * `false` — склады, где все способы отгрузки выключены.\n\n  Если не передать параметр, система вернёт все склады, которые подходят под остальные фильтры."
         }
       ],
       "requestContentType": null,
@@ -1236,7 +1276,7 @@
       "path": "/v1/warehouses/{id}/archive",
       "tag": "Склады",
       "summaryRu": "Архивирование склада",
-      "descriptionRu": "Архивирует склад, меняя его статус на `ARCHIVED`.\nСклад не удаляется физически, а становится недоступным для использования.",
+      "descriptionRu": "Архивирует склад, меняя его статус на `ARCHIVED`.\nСоответствует действию **Удалить склад** в личном кабинете.\nСклад не удаляется физически, а становится недоступным для использования.\nВсе способы отгрузки склада отключаются.",
       "pathParams": [
         "id"
       ],
@@ -1253,7 +1293,7 @@
       "path": "/v1/warehouses/{id}/unarchive",
       "tag": "Склады",
       "summaryRu": "Восстановление склада из архива",
-      "descriptionRu": "Восстанавливает архивированный склад, меняя его статус с `ARCHIVED` на `ACTIVE`.\nПосле восстановления склад можно будет использовать для хранения товаров.",
+      "descriptionRu": "Восстанавливает архивированный склад, меняя его статус с `ARCHIVED` на `ACTIVE`.\nПосле восстановления склад можно будет использовать для хранения товаров.\nСпособы отгрузки не включаются автоматически: их необходимо настроить в личном кабинете.",
       "pathParams": [
         "id"
       ],
@@ -1679,7 +1719,7 @@
       "path": "/v1/orders/{id}/delivery-labels",
       "tag": "Заказы",
       "summaryRu": "Получение ярлыков доставки заказа",
-      "descriptionRu": "Возвращает ярлыки доставки по частям заказа. Ярлык — это PDF‑файл с адресом, трек‑номером и штрихкодом. Его наклеивают на отправление.\n\nПри первом обращении ярлык запрашивают у службы доставки, потом его можно использовать повторно. Повторный запрос по той же части заказа и в том же формате вернет ранее сформированный документ.\n\nНекоторые части заказа не попадают в `delivery_labels`:\n\n* самовывоз;\n* собственная доставка магазина;\n* заказ еще не передан в службу доставки.\nОни перечисляются в `skipped` c указыванием причины.\n\nЕсли служба доставки отказала по одной части заказа, остальные не затрагиваются. Проблемную часть переносят в `skipped` с причиной `GENERATION_FAILED`, ярлыки для других частей возвращают как обычно.\nКод `500` означает, что запрос не удалось обработать целиком.\n\n{% note info %}\n\nСсылки на ярлыки подписаны и действуют ограниченное время. Момент истечения срока указан в поле `expires_at`.\nНе храните ссылку — получите новую сделав повторный запрос.\n\n{% endnote %}",
+      "descriptionRu": "Возвращает ярлыки доставки по частям заказа. Ярлык — это PDF‑файл с адресом, трек‑номером и штрихкодом. Его наклеивают на отправление.\n\nПри первом обращении ярлык запрашивают у службы доставки, потом его можно использовать повторно. Повторный запрос по той же части заказа и в том же формате вернет ранее сформированный документ.\n\nНекоторые части заказа не попадают в `delivery_labels`:\n\n* самовывоз;\n* собственная доставка магазина;\n* заказ еще не передан в службу доставки.\nОни перечисляются в `skipped` c указыванием причины.\n\nЕсли служба доставки отказала по одной части заказа, остальные не затрагиваются. Проблемную часть переносят в `skipped` с причиной `GENERATION_FAILED`, ярлыки для других частей возвращают как обычно.\nКод `500` означает, что запрос не удалось обработать целиком.\n\n{% note info %}\n\nСсылки на ярлыки подписаны и действуют ограниченное время. Момент истечения срока указан в поле `expires_at`.\nНе храните ссылку — получите новую, выполнив повторный запрос.\n\n{% endnote %}",
       "pathParams": [
         "id"
       ],
@@ -1688,21 +1728,11 @@
           "name": "label_format",
           "required": false,
           "type": "string",
-          "enum": [
-            "210x297",
-            "148x210",
-            "105x148",
-            "100x150",
-            "74x105",
-            "75x120",
-            "120x75",
-            "58x60",
-            "58x40"
-          ],
+          "enum": null,
           "minimum": null,
           "maximum": null,
           "default": null,
-          "descriptionRu": "Размер ярлыка задают в миллиметрах. Если размер не передан, служба доставки использует свой формат по умолчанию.\n\nРазмеры зависят от службы доставки. Список размеров получают запросом `GET /v1/delivery/label-formats`. Если служба работает в режиме mode: `EXPLICIT_FORMATS` и запрошенного размера нет в списке, часть заказа попадает в `skipped` с причиной `FORMAT_NOT_SUPPORTED`.\n\nСлужбы в режиме `mode: PROVIDER_DEFAULT` не учитывают размер. Они печатают ярлык в своем стандартном размере.\nДля таких частей в ответе поле `label_format` будет пустым."
+          "descriptionRu": "Идентификатор формата этикетки. Если значение не передано, служба доставки использует свой формат по умолчанию.\n\nПоддерживаемые форматы зависят от службы доставки. Список форматов получают запросом `GET /v1/delivery/label-formats`. Если служба работает в режиме mode: `EXPLICIT_FORMATS` и запрошенного формата нет в списке, часть заказа попадает в `skipped` с причиной `FORMAT_NOT_SUPPORTED`.\n\nСлужбы в режиме `mode: PROVIDER_DEFAULT` не учитывают формат. Они печатают ярлык в своем стандартном формате.\nДля таких частей в ответе поле `label_format` будет пустым."
         }
       ],
       "requestContentType": null,
@@ -2583,6 +2613,317 @@
       "queryParams": [],
       "requestContentType": "application/json",
       "requestSchemaRef": "#/components/schemas/DiscountObjects",
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
+    "GetBundles": {
+      "id": "GetBundles",
+      "method": "get",
+      "path": "/v1/bundles",
+      "tag": "Наборы",
+      "summaryRu": "Получение списка наборов",
+      "descriptionRu": "Возвращает список наборов магазина с пагинацией.",
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": null,
+          "default": 1,
+          "descriptionRu": null
+        },
+        {
+          "name": "per_page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "descriptionRu": null
+        },
+        {
+          "name": "status",
+          "required": false,
+          "type": "array",
+          "enum": [
+            "ACTIVE",
+            "INACTIVE",
+            "ARCHIVED"
+          ],
+          "minimum": null,
+          "maximum": null,
+          "default": null,
+          "descriptionRu": "Статусы наборов. По умолчанию возвращаются активные и неактивные наборы."
+        },
+        {
+          "name": "sort_by",
+          "required": false,
+          "type": "string",
+          "enum": [
+            "created_at"
+          ],
+          "minimum": null,
+          "maximum": null,
+          "default": "created_at",
+          "descriptionRu": null
+        },
+        {
+          "name": "sort_direction",
+          "required": false,
+          "type": "string",
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "minimum": null,
+          "maximum": null,
+          "default": "desc",
+          "descriptionRu": null
+        }
+      ],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/BundleCollection",
+      "paginated": true,
+      "itemsProp": "bundles"
+    },
+    "CreateBundle": {
+      "id": "CreateBundle",
+      "method": "post",
+      "path": "/v1/bundles",
+      "tag": "Наборы",
+      "summaryRu": "Создание набора",
+      "descriptionRu": "Создает набор вместе с его компонентами. В ответе возвращает созданный набор\nс идентификаторами набора и компонентов. Карточки товаров, категории и коллекции добавляются\nк компонентам после создания набора методом `objects/add`.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/CreateBundleRequest",
+      "responseSchemaRef": "#/components/schemas/Bundle",
+      "paginated": false,
+      "itemsProp": null
+    },
+    "GetBundleById": {
+      "id": "GetBundleById",
+      "method": "get",
+      "path": "/v1/bundles/{id}",
+      "tag": "Наборы",
+      "summaryRu": "Получение набора по ID",
+      "descriptionRu": "Возвращает набор по идентификатору.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/Bundle",
+      "paginated": false,
+      "itemsProp": null
+    },
+    "UpdateBundle": {
+      "id": "UpdateBundle",
+      "method": "patch",
+      "path": "/v1/bundles/{id}",
+      "tag": "Наборы",
+      "summaryRu": "Обновление набора",
+      "descriptionRu": "Обновляет параметры набора. Карточки, категории и коллекции компонентов изменяются\nотдельными методами `objects/add` и `objects/remove`.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/UpdateBundleRequest",
+      "responseSchemaRef": "#/components/schemas/Bundle",
+      "paginated": false,
+      "itemsProp": null
+    },
+    "ArchiveBundle": {
+      "id": "ArchiveBundle",
+      "method": "post",
+      "path": "/v1/bundles/{id}/archive",
+      "tag": "Наборы",
+      "summaryRu": "Архивация набора",
+      "descriptionRu": "Переводит набор в статус `ARCHIVED`.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
+    "UnarchiveBundle": {
+      "id": "UnarchiveBundle",
+      "method": "post",
+      "path": "/v1/bundles/{id}/unarchive",
+      "tag": "Наборы",
+      "summaryRu": "Восстановление набора",
+      "descriptionRu": "Переводит архивный набор в статус `INACTIVE`.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
+    "GetBundleComponentCardIDs": {
+      "id": "GetBundleComponentCardIDs",
+      "method": "get",
+      "path": "/v1/bundles/{id}/components/{component_id}/cards",
+      "tag": "Наборы",
+      "summaryRu": "Получение карточек товаров компонента набора",
+      "descriptionRu": "Возвращает идентификаторы карточек для компонента с `component_type = PRODUCT_CARDS`.",
+      "pathParams": [
+        "id",
+        "component_id"
+      ],
+      "queryParams": [
+        {
+          "name": "page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": null,
+          "default": 1,
+          "descriptionRu": null
+        },
+        {
+          "name": "per_page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "descriptionRu": null
+        }
+      ],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/ProductCardIDCollection",
+      "paginated": true,
+      "itemsProp": "product_card_ids"
+    },
+    "GetBundleComponentCategoryIDs": {
+      "id": "GetBundleComponentCategoryIDs",
+      "method": "get",
+      "path": "/v1/bundles/{id}/components/{component_id}/categories",
+      "tag": "Наборы",
+      "summaryRu": "Получение категорий компонента набора",
+      "descriptionRu": "Возвращает идентификаторы категорий для компонента с `component_type = CATEGORIES_AND_COLLECTIONS`.",
+      "pathParams": [
+        "id",
+        "component_id"
+      ],
+      "queryParams": [
+        {
+          "name": "page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": null,
+          "default": 1,
+          "descriptionRu": null
+        },
+        {
+          "name": "per_page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "descriptionRu": null
+        }
+      ],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/CategoryIDCollection",
+      "paginated": true,
+      "itemsProp": "category_ids"
+    },
+    "GetBundleComponentCollectionIDs": {
+      "id": "GetBundleComponentCollectionIDs",
+      "method": "get",
+      "path": "/v1/bundles/{id}/components/{component_id}/collections",
+      "tag": "Наборы",
+      "summaryRu": "Получение коллекций компонента набора",
+      "descriptionRu": "Возвращает идентификаторы коллекций для компонента с `component_type = CATEGORIES_AND_COLLECTIONS`.",
+      "pathParams": [
+        "id",
+        "component_id"
+      ],
+      "queryParams": [
+        {
+          "name": "page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": null,
+          "default": 1,
+          "descriptionRu": null
+        },
+        {
+          "name": "per_page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "descriptionRu": null
+        }
+      ],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/CollectionIDCollection",
+      "paginated": true,
+      "itemsProp": "collection_ids"
+    },
+    "AddBundleComponentObjects": {
+      "id": "AddBundleComponentObjects",
+      "method": "post",
+      "path": "/v1/bundles/{id}/components/{component_id}/objects/add",
+      "tag": "Наборы",
+      "summaryRu": "Добавление объектов в компонент набора",
+      "descriptionRu": "Добавляет карточки, категории или коллекции в компонент набора. Лимит на количество объектов в запросе — 500.\nДля `PRODUCT_CARDS` передавайте только карточки, для `CATEGORIES_AND_COLLECTIONS` — категории и коллекции.",
+      "pathParams": [
+        "id",
+        "component_id"
+      ],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BundleComponentObjects",
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
+    "RemoveBundleComponentObjects": {
+      "id": "RemoveBundleComponentObjects",
+      "method": "post",
+      "path": "/v1/bundles/{id}/components/{component_id}/objects/remove",
+      "tag": "Наборы",
+      "summaryRu": "Удаление объектов из компонента набора",
+      "descriptionRu": "Удаляет карточки, категории или коллекции из компонента набора. Лимит на количество объектов в запросе — 500.\nДля `PRODUCT_CARDS` передавайте только карточки, для `CATEGORIES_AND_COLLECTIONS` — категории и коллекции.",
+      "pathParams": [
+        "id",
+        "component_id"
+      ],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BundleComponentObjects",
       "responseSchemaRef": null,
       "paginated": false,
       "itemsProp": null

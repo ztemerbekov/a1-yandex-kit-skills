@@ -83,6 +83,8 @@ export interface OperatorPromocode {
   one_time_use?: KitPromocode["one_time_use"];
   first_order_only?: KitPromocode["first_order_only"];
   show_in_pdp?: KitPromocode["show_in_pdp"];
+  show_in_cart?: KitPromocode["show_in_cart"];
+  subscribed_only?: KitPromocode["subscribed_only"];
   usage_count: KitPromocode["usage_count"];
   promocode_dates: KitPromocode["promocode_dates"];
 }

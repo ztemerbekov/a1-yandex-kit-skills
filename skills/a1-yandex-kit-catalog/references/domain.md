@@ -76,7 +76,10 @@ given card's settings and create no reverse links. The two APIs store bindings
 separately — `GetSimilarProductCardIDs` does not show cards bound through
 `objects/add` and vice versa. Changing `binding_mode` (`UpdateSimilarCards`) drops
 all bound objects, and switching back does not restore them: read the bindings first and
-re-bind after the change. Variant documents (инструкции, сертификаты, паспорта) live under
+re-bind after the change. A variant's `sort_weight` (its catalog priority) takes
+1-100000; a collection sorted by `SORT_WEIGHT` reads either that priority
+(`sort_weight_mode: CATALOG`) or a separate per-collection one (`COLLECTION`, default 50,
+with the catalog priority as tie-break). Variant documents (инструкции, сертификаты, паспорта) live under
 `/v1/variants/{id}/attachments`: upload the file via `POST /v1/files` first, then
 attach it by `file_id`; the title must not contain `:` or `/`, and
 `display_sequence` must be unique per variant (an occupied value returns 409 — nothing
@@ -94,6 +97,14 @@ request with 400 and applies nothing, listing every offender in `errors`. In a p
 both fields are optional: omit a key to keep the current value, send `null` to reset it
 (resetting `price` works only on unpublished variants).
 
+Bulk creation is different: `POST /v1/products/bulk_create` and
+`POST /v1/variants/bulk_create` take up to **50 items** (each a regular create body;
+every variant names an existing `product_id`) and are **not atomic** — the 200 response
+lists an `id` or an `error` per item in request order, and one failed item does not stop
+the rest. A repeated request creates the successful items again, and products cannot be
+deleted, so never resend a whole batch: read the per-item results and resend only the
+failed items; after an uncertain outcome reconcile against the catalog first.
+
 A product card's URL identifier (slug) changes only through
 `POST /v1/products/cards/slugs/bulk_update` (`BulkUpdateProductCardSlugs`, MCP tool
 `bulk_update_card_slugs`) — `UpdateVariant` has no slug field. It takes up to **100
@@ -103,9 +114,10 @@ a card or slug repeated in the batch, a malformed slug or one already taken by a
 card rejects the whole request with 400 and applies nothing, and `errors` names each
 offending `product_card_id` with its code (`PRODUCT_CARD_NOT_FOUND`, `DUPLICATE_ITEM`,
 `INVALID_SLUG`, `DUPLICATE_SLUG`, `SLUG_ALREADY_TAKEN`). Old links keep working
-after the change. No field returns the card slug: `Variant.slug` is the variant's own
-slug and does **not** change. Verify the write by re-reading `relative_link_url`, which
-carries the new slug at once (`/products/<card slug>-<number>?variant=<number>`).
+after the change. Do not verify the write through `Variant.slug`: the field is
+deprecated — it carries the card slug, not a slug of the variant, and follows the change,
+but the spec may drop it. Re-read `relative_link_url` instead — it carries the new slug
+at once (`/products/<card slug>-<number>?variant=<number>`).
 
 Product videos are a separate tag: use `POST /v1/videos` for a local file
 (`multipart/form-data`) or `POST /v1/videos/from_url` for a public link. Both accept

@@ -49,6 +49,15 @@ interface OrderCollection {
   total_count?: number;
 }
 
+interface BundleCollection {
+  bundles?: unknown[];
+  total_count?: number;
+}
+
+interface WarehouseCollection {
+  warehouses?: Array<{ has_enabled_deliveries?: unknown }>;
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function main(): Promise<void> {
@@ -123,7 +132,7 @@ async function main(): Promise<void> {
   );
   console.log(
     `delivery label formats: mode=${yandexDelivery?.mode ?? "?"} ` +
-      `sizes=${yandexDelivery?.formats?.length ?? 0} (YANDEX_DELIVERY)`,
+      `formats=${yandexDelivery?.formats?.length ?? 0} (YANDEX_DELIVERY)`,
   );
 
   const linkProbe = await client.call<VariantCollection>("GetVariants", {
@@ -222,6 +231,26 @@ async function main(): Promise<void> {
       `customer updated_at: ${typeof customer.updated_at === "string" ? "present" : "MISSING"}`,
     );
   }
+
+  // Endpoints and fields added in the 2026-12 KIT release.
+  const bundles = await client.call<BundleCollection>("GetBundles", {
+    query: { page: 1, per_page: 1, status: ["ACTIVE", "INACTIVE", "ARCHIVED"] },
+  });
+  console.log(
+    `bundles: total=${bundles?.total_count ?? "?"} fetched=${bundles?.bundles?.length ?? 0} ` +
+      "(all statuses, page=1 per_page=1)",
+  );
+  const warehouses = await client.call<WarehouseCollection>("GetWarehouses", {
+    query: { page: 1, per_page: 1, status: ["ACTIVE"] },
+  });
+  const warehouse = warehouses?.warehouses?.[0];
+  console.log(
+    warehouse === undefined
+      ? "warehouse has_enabled_deliveries: indeterminate — no active warehouse"
+      : `warehouse has_enabled_deliveries: ${
+          typeof warehouse.has_enabled_deliveries === "boolean" ? "present" : "MISSING"
+        }`,
+  );
 
   console.log("smoke OK");
 }

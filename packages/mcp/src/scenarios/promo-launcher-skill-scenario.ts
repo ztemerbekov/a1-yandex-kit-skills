@@ -495,6 +495,9 @@ export class FakeP1Mcp {
         one_time_use: request.one_time_use ?? false,
         first_order_only: request.first_order_only ?? false,
         show_in_pdp: request.show_in_pdp ?? false,
+        // The API copies show_in_pdp when show_in_cart is not sent.
+        show_in_cart: request.show_in_cart ?? request.show_in_pdp ?? false,
+        subscribed_only: request.subscribed_only ?? false,
         promocode_dates: structuredClone(request.promocode_dates),
         type: request.type,
         binding_mode: request.binding_mode,
@@ -604,6 +607,8 @@ interface PromocodePlan {
   oneTimeUse?: boolean;
   firstOrderOnly?: boolean;
   showInPdp?: boolean;
+  showInCart?: boolean;
+  subscribedOnly?: boolean;
 }
 
 interface GiftPlan {
@@ -934,9 +939,20 @@ function parsePromocodePlan({
       firstOrderOnly: /только первый заказ|для первого заказа/iu.test(request)
         ? true
         : undefined,
-      showInPdp: /показыва[а-яёa-z]*\s+на странице товара/iu.test(request)
-        ? true
-        : undefined,
+      // A negated phrase is an explicit false, never the positive flag.
+      showInPdp: /не\s+показыва[а-яёa-z]*\s+на\s+странице\s+товара/iu.test(request)
+        ? false
+        : /показыва[а-яёa-z]*\s+на странице товара/iu.test(request)
+          ? true
+          : undefined,
+      // An omitted show_in_cart copies show_in_pdp, so a negation must be sent as false.
+      showInCart: /не\s+показыва[а-яёa-z]*\s+в\s+корзин/iu.test(request)
+        ? false
+        : /показыва[а-яёa-z]*\s+в\s+корзин/iu.test(request)
+          ? true
+          : undefined,
+      // «не только для подписчиков» is the opposite of a subscribers-only code.
+      subscribedOnly: /(?<!не\s+)только\s+(?:для\s+)?подписчик/iu.test(request) ? true : undefined,
     },
   };
 }
@@ -1181,6 +1197,9 @@ function promocodeCreateMatches(
     (actual.one_time_use ?? false) === (expected.one_time_use ?? false) &&
     (actual.first_order_only ?? false) === (expected.first_order_only ?? false) &&
     (actual.show_in_pdp ?? false) === (expected.show_in_pdp ?? false) &&
+    (actual.show_in_cart ?? actual.show_in_pdp ?? false) ===
+      (expected.show_in_cart ?? expected.show_in_pdp ?? false) &&
+    (actual.subscribed_only ?? false) === (expected.subscribed_only ?? false) &&
     actual.binding_mode === expected.binding_mode
   );
 }
@@ -1211,7 +1230,10 @@ async function promocodeIsEquivalent(
     !sameOptionalMoney(existing.max_discount_amount, plan.maxDiscountAmount) ||
     (existing.one_time_use ?? false) !== (plan.oneTimeUse ?? false) ||
     (existing.first_order_only ?? false) !== (plan.firstOrderOnly ?? false) ||
-    (existing.show_in_pdp ?? false) !== (plan.showInPdp ?? false)
+    (existing.show_in_pdp ?? false) !== (plan.showInPdp ?? false) ||
+    (existing.show_in_cart ?? existing.show_in_pdp ?? false) !==
+      (plan.showInCart ?? plan.showInPdp ?? false) ||
+    (existing.subscribed_only ?? false) !== (plan.subscribedOnly ?? false)
   ) {
     return false;
   }
@@ -1252,6 +1274,8 @@ function promocodeCreateRequest(
     one_time_use: plan.oneTimeUse ?? false,
     first_order_only: plan.firstOrderOnly ?? false,
     show_in_pdp: plan.type === "PRODUCTS" ? (plan.showInPdp ?? false) : false,
+    ...(plan.showInCart !== undefined ? { show_in_cart: plan.showInCart } : {}),
+    subscribed_only: plan.subscribedOnly ?? false,
   };
 }
 
@@ -1479,7 +1503,9 @@ async function runPromocodeScenario({
       actual.minimum_order_amount ?? "0.00"
     }; максимум скидки ${actual.max_discount_amount ?? "без лимита"}; ` +
     `first_order_only=${actual.first_order_only ?? false}, ` +
-    `one_time_use=${actual.one_time_use ?? false}, show_in_pdp=${actual.show_in_pdp ?? false}; ` +
+    `one_time_use=${actual.one_time_use ?? false}, show_in_pdp=${actual.show_in_pdp ?? false}, ` +
+    `show_in_cart=${actual.show_in_cart ?? actual.show_in_pdp ?? false}, ` +
+    `subscribed_only=${actual.subscribed_only ?? false}; ` +
     `покрытие ${
       plan.type === "ORDER"
         ? "весь заказ"

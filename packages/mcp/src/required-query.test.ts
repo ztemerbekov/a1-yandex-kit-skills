@@ -36,7 +36,8 @@ async function connect(calls: Array<{ method: string; url: URL }>): Promise<Clie
 }
 
 // An empty status array serializes to no status parameter at all, so it must never reach the
-// API: the filter is required there and the answer would be the same 400.
+// API: where the filter is required the answer would be the same 400, and GetBundles would
+// silently fall back to its ACTIVE+INACTIVE default.
 test("list tools with a status filter reject an empty array before the network", async () => {
   const calls: Array<{ method: string; url: URL }> = [];
   const mcp = await connect(calls);
@@ -53,6 +54,7 @@ test("list tools with a status filter reject an empty array before the network",
   assert.deepEqual(withStatus, [
     "list_alerts",
     "list_blogs",
+    "list_bundles",
     "list_categories",
     "list_characteristics",
     "list_collections",
