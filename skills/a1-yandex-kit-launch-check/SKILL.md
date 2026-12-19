@@ -147,8 +147,8 @@ evidence and remaining unknowns.
 ## Exact fixes after a check
 
 The default launch check remains read-only. A finding, recommendation or «покажи»
-request never authorizes a mutation. For an explicit fix command, route the exact object
-to the existing mechanism:
+request never authorizes a mutation. For an explicit fix command, route the exact
+object to the existing mechanism:
 
 - `a1-yandex-kit-catalog` for an exact price, stock, media, category or characteristic
   change;

@@ -843,7 +843,7 @@ async function inspectStore(mcp: FakeOperatorMcp, now: Date): Promise<Operationa
         object,
         facts: "опубликованный SKU не имеет положительной базовой цены",
         consequence: "витрина не может корректно предложить товар покупателю",
-        action: "передать полный аудит в a1-yandex-kit-catalog и указать правильную цену",
+        action: "указать правильную цену через a1-yandex-kit-catalog",
         critical: true,
       });
     }

@@ -33,7 +33,7 @@
 | User story / критерий | Evidence | Result |
 | --- | --- | --- |
 | Обычные check/show запросы остаются read-only | `ordinary launch-check requests stay read-only through the fix-capable skill` | автоматизировано |
-| Точный остаток использует catalog/operator read-write-read и пересчитывает готовность | `an exact stock fix preserves sibling arrays and recomputes launch readiness` | автоматизировано |
+| Точный остаток читается до и после записи и пересчитывает готовность | `an exact stock fix preserves sibling arrays and recomputes launch readiness` | автоматизировано |
 | Точный promo-fix переиспользует lifecycle semantics и убирает фактический риск | `an exact promotion fix reuses lifecycle semantics and removes the factual risk` | автоматизировано |
 | Неизвестная цена группируется в конкретный вопрос без записи | `an unknown price becomes one concrete question and never authorizes a write` | автоматизировано |
 | «Исправь всё» применяет только известные действия и одним вопросом собирает неизвестные | `'Исправь всё' applies known fixes, groups unknown decisions, and reruns the check` | автоматизировано |
