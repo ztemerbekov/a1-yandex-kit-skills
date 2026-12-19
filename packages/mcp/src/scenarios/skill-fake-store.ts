@@ -28,7 +28,6 @@ export interface FakeOrder {
 }
 
 type KitVariant = components["schemas"]["Variant"];
-type KitVariantUpdate = components["schemas"]["UpdateVariantRequest"];
 
 export interface FakeVariant {
   id: KitVariant["id"];
@@ -58,10 +57,8 @@ export interface FakeDiscount {
   binding_mode: components["schemas"]["Discount"]["binding_mode"];
 }
 
-type KitDiscountUpdate = components["schemas"]["UpdateDiscountRequest"];
 
 type KitPromocode = components["schemas"]["Promocode"];
-type KitPromocodeUpdate = Partial<components["schemas"]["UpdatePromocodeRequest"]>;
 
 export interface FakePromocode {
   id: KitPromocode["id"];
@@ -98,7 +95,6 @@ export interface RecordedToolCall {
 }
 
 const TERMINAL_ORDER_STATUSES = new Set(["DELIVERED", "CANCELLED", "COMPLETED"]);
-export const WRITE_ORDER_TOOLS = new Set(["confirm_order", "cancel_order"]);
 const READ_ONLY_BASE_TOOLS = new Set([
   "list_orders",
   "get_order",
@@ -135,9 +131,6 @@ export class FakeBaseMcp {
   readonly #webhooks: FakeWebhook[];
   readonly #bindings: Record<string, string[]>;
   readonly #truncated: Partial<Record<"variants" | "products" | "discounts" | "promocodes", boolean>>;
-  readonly #writeErrors: Record<string, Error>;
-  readonly #writeNoops: Set<string>;
-  readonly #variantWriteOverrides: Record<string, Partial<FakeVariant>>;
   finalAnswer: string | undefined;
 
   constructor({
@@ -155,9 +148,6 @@ export class FakeBaseMcp {
     webhooks = [],
     bindings = {},
     truncated = {},
-    writeErrors = {},
-    writeNoops = [],
-    variantWriteOverrides = {},
   }: {
     orders: FakeOrder[];
     pageSize?: number;
@@ -173,9 +163,6 @@ export class FakeBaseMcp {
     webhooks?: FakeWebhook[];
     bindings?: Record<string, string[]>;
     truncated?: Partial<Record<"variants" | "products" | "discounts" | "promocodes", boolean>>;
-    writeErrors?: Record<string, Error>;
-    writeNoops?: string[];
-    variantWriteOverrides?: Record<string, Partial<FakeVariant>>;
   }) {
     this.#orders = orders;
     this.#pageSize = pageSize;
@@ -191,9 +178,6 @@ export class FakeBaseMcp {
     this.#webhooks = webhooks;
     this.#bindings = bindings;
     this.#truncated = truncated;
-    this.#writeErrors = writeErrors;
-    this.#writeNoops = new Set(writeNoops);
-    this.#variantWriteOverrides = variantWriteOverrides;
   }
 
   get writeCalls(): RecordedToolCall[] {
@@ -338,158 +322,6 @@ export class FakeBaseMcp {
       return { variant_ids: ids, total_count: ids.length };
     }
 
-    if (name === "confirm_order") {
-      const id = String(arguments_.id);
-      const writeKey = `${name}:${id}`;
-      const preparedError = this.#writeErrors[writeKey];
-      if (preparedError) throw preparedError;
-      if (this.#writeNoops.has(writeKey)) return { ok: true };
-      const found = this.#orders.find((candidate) => candidate.id === id);
-      if (!found) throw new Error(`Order ${id} is not prepared in FakeBaseMcp`);
-      if (found.status !== "WAIT_FOR_CONFIRMATION") {
-        throw new Error(`Order ${id} is ${found.status}, expected WAIT_FOR_CONFIRMATION`);
-      }
-      found.status = "ORDER_PLACED";
-      return { ok: true };
-    }
-
-    if (name === "cancel_order") {
-      const id = String(arguments_.id);
-      const writeKey = `${name}:${id}`;
-      const preparedError = this.#writeErrors[writeKey];
-      if (preparedError) throw preparedError;
-      if (this.#writeNoops.has(writeKey)) return { ok: true };
-      const found = this.#orders.find((candidate) => candidate.id === id);
-      if (!found) throw new Error(`Order ${id} is not prepared in FakeBaseMcp`);
-      if (TERMINAL_ORDER_STATUSES.has(found.status)) {
-        throw new Error(`Order ${id} is already ${found.status}`);
-      }
-      found.status = "CANCELLED";
-      return { ok: true };
-    }
-
-    if (name === "update_variant") {
-      const id = String(arguments_.id);
-      const writeKey = `${name}:${id}`;
-      const preparedError = this.#writeErrors[writeKey];
-      if (preparedError) throw preparedError;
-      if (this.#writeNoops.has(writeKey)) return { ok: true };
-      const found = this.#variants.find((candidate) => candidate.id === id);
-      if (!found) throw new Error(`Variant ${id} is not prepared in FakeBaseMcp`);
-      const patch = arguments_.variant as KitVariantUpdate;
-      if (patch.pricing) found.pricing = { ...found.pricing, ...patch.pricing };
-      if (patch.stocks) found.stocks = patch.stocks;
-      if (patch.media) found.media = patch.media;
-      Object.assign(
-        found,
-        structuredClone(
-          this.#variantWriteOverrides[writeKey] ?? this.#variantWriteOverrides[id] ?? {},
-        ),
-      );
-      return found;
-    }
-
-    if (name === "update_promocode") {
-      const id = String(arguments_.id);
-      const writeKey = `${name}:${id}`;
-      const preparedError = this.#writeErrors[writeKey];
-      if (preparedError) throw preparedError;
-      if (this.#writeNoops.has(writeKey)) return { ok: true };
-      const found = this.#promocodes.find((candidate) => candidate.id === id);
-      if (!found) throw new Error(`Promocode ${id} is not prepared in FakeBaseMcp`);
-      const patch = arguments_.promocode as KitPromocodeUpdate;
-      if (patch.code !== undefined) found.code = patch.code;
-      if (patch.title !== undefined) found.title = patch.title;
-      if (patch.discount_value !== undefined) {
-        found.discount_value = structuredClone(patch.discount_value);
-      }
-      if (patch.promocode_dates !== undefined) {
-        found.promocode_dates = structuredClone(patch.promocode_dates);
-      }
-      if (patch.status !== undefined) found.status = patch.status;
-      if (patch.binding_mode !== undefined) found.binding_mode = patch.binding_mode;
-      if (patch.minimum_order_amount !== undefined) {
-        found.minimum_order_amount = patch.minimum_order_amount;
-      }
-      if (Object.hasOwn(patch, "max_usage")) {
-        found.max_usage = patch.max_usage ?? undefined;
-      }
-      if (Object.hasOwn(patch, "max_discount_amount")) {
-        found.max_discount_amount = patch.max_discount_amount ?? undefined;
-      }
-      if (patch.one_time_use !== undefined) found.one_time_use = patch.one_time_use;
-      if (patch.first_order_only !== undefined) {
-        found.first_order_only = patch.first_order_only;
-      }
-      if (patch.show_in_pdp !== undefined) found.show_in_pdp = patch.show_in_pdp;
-      return found;
-    }
-
-    if (name === "update_discount") {
-      const id = String(arguments_.id);
-      const writeKey = `${name}:${id}`;
-      const preparedError = this.#writeErrors[writeKey];
-      if (preparedError) throw preparedError;
-      if (this.#writeNoops.has(writeKey)) return { ok: true };
-      const found = this.#discounts.find((candidate) => candidate.id === id);
-      if (!found) throw new Error(`Discount ${id} is not prepared in FakeBaseMcp`);
-      const patch = arguments_.discount as KitDiscountUpdate;
-      if (patch.title !== undefined) found.title = patch.title;
-      if (patch.discount_value !== undefined) {
-        found.discount_value = structuredClone(patch.discount_value);
-      }
-      if (patch.discount_dates !== undefined) {
-        found.discount_dates = structuredClone(patch.discount_dates);
-      }
-      if (patch.status !== undefined) found.status = patch.status;
-      if (patch.binding_mode !== undefined) found.binding_mode = patch.binding_mode;
-      return found;
-    }
-
-    if (name === "discount_action") {
-      const id = String(arguments_.id);
-      const writeKey = `${name}:${id}`;
-      const preparedError = this.#writeErrors[writeKey];
-      if (preparedError) throw preparedError;
-      if (this.#writeNoops.has(writeKey)) return { ok: true };
-      const found = this.#discounts.find((candidate) => candidate.id === id);
-      if (!found) throw new Error(`Discount ${id} is not prepared in FakeBaseMcp`);
-      found.status = arguments_.action === "archive" ? "ARCHIVED" : "INACTIVE";
-      return { ok: true };
-    }
-
-    if (name === "manage_promocode_objects") {
-      const id = String(arguments_.id);
-      const writeKey = `${name}:${id}`;
-      const preparedError = this.#writeErrors[writeKey];
-      if (preparedError) throw preparedError;
-      if (this.#writeNoops.has(writeKey)) return { ok: true };
-      const objects = arguments_.objects as components["schemas"]["PromocodeObjects"];
-      const ids = objects.product_variant_ids ?? [];
-      const bindingKey = `GetPromocodeVariantIDs:${id}`;
-      const current = this.#bindings[bindingKey] ?? [];
-      this.#bindings[bindingKey] =
-        arguments_.action === "remove"
-          ? current.filter((candidate) => !ids.includes(candidate))
-          : [...new Set([...current, ...ids])];
-      return { ok: true };
-    }
-
-    if (name === "validate_webhook") {
-      const id = String(arguments_.id);
-      const writeKey = `${name}:${id}`;
-      const preparedError = this.#writeErrors[writeKey];
-      if (preparedError) throw preparedError;
-      if (this.#writeNoops.has(writeKey)) return { ok: true };
-      const found = this.#webhooks.find((candidate) => candidate.id === id);
-      if (!found) throw new Error(`Webhook ${id} is not prepared in FakeBaseMcp`);
-      if (arguments_.activate === true) found.status = "ACTIVE";
-      return { ok: true };
-    }
-
-    if (WRITE_ORDER_TOOLS.has(name)) {
-      throw new Error(`Unsupported write tool in FakeBaseMcp: ${name}`);
-    }
     throw new Error(`Unsupported FakeBaseMcp tool: ${name}`);
   }
 
@@ -554,8 +386,6 @@ interface FakeStoreFixture {
   webhooks?: FakeWebhook[];
   bindings?: Record<string, string[]>;
   readErrors?: Record<string, Error>;
-  writeErrors?: Record<string, Error>;
-  writeNoops?: string[];
   truncated?: Partial<Record<"variants" | "products" | "discounts" | "promocodes", boolean>>;
   pageSize?: number | Partial<Record<FakePageEntity, number>>;
 }
@@ -615,12 +445,7 @@ export class FakeStoreMcp {
   readonly #gifts: FakeGift[];
   readonly #bindings: Record<string, string[]>;
   readonly #readErrors: Record<string, Error>;
-  readonly #writeErrors: Record<string, Error>;
-  readonly #writeNoops: Set<string>;
   readonly #pageSize: Record<FakePageEntity, number>;
-  #discountSequence: number;
-  #promocodeSequence: number;
-  #giftSequence: number;
 
   constructor({
     store,
@@ -636,8 +461,6 @@ export class FakeStoreMcp {
     webhooks = [],
     bindings = {},
     readErrors = {},
-    writeErrors = {},
-    writeNoops = [],
     truncated = {},
     pageSize = 100,
   }: FakeStoreFixture = {}) {
@@ -653,8 +476,6 @@ export class FakeStoreMcp {
     this.#gifts = gifts;
     this.#bindings = bindings;
     this.#readErrors = readErrors;
-    this.#writeErrors = writeErrors;
-    this.#writeNoops = new Set(writeNoops);
     const sizeFor = (
       entity: FakePageEntity,
     ): number =>
@@ -669,9 +490,6 @@ export class FakeStoreMcp {
       promocodes: sizeFor("promocodes"),
       gifts: sizeFor("gifts"),
     };
-    this.#discountSequence = discounts.length + 1;
-    this.#promocodeSequence = promocodes.length + 1;
-    this.#giftSequence = gifts.length + 1;
     this.#base = new FakeBaseMcp({
       orders,
       variants,
@@ -681,8 +499,6 @@ export class FakeStoreMcp {
       webhooks,
       bindings,
       readErrors,
-      writeErrors,
-      writeNoops,
       truncated,
     });
   }
@@ -706,10 +522,6 @@ export class FakeStoreMcp {
 
   #record(name: string, arguments_: Record<string, unknown>): void {
     this.#base.calls.push({ name, arguments: arguments_ });
-  }
-
-  #preparedWriteError(name: string, id?: string): Error | undefined {
-    return (id ? this.#writeErrors[`${name}:${id}`] : undefined) ?? this.#writeErrors[name];
   }
 
   #page<T>(
@@ -836,9 +648,6 @@ export class FakeStoreMcp {
       const readError =
         this.#readErrors[`kit_request:${operationId}`] ?? this.#readErrors[operationId];
       if (readError && operationId.startsWith("Get")) throw readError;
-      const writeError =
-        this.#writeErrors[`kit_request:${operationId}`] ?? this.#writeErrors[operationId];
-      if (writeError && !operationId.startsWith("Get")) throw writeError;
       const id = String(
         (arguments_.path_params as Record<string, unknown> | undefined)?.id ?? "",
       );
@@ -862,65 +671,6 @@ export class FakeStoreMcp {
         const variantIds = this.#bindings[`GetGiftVariants:${id}`] ?? [];
         return { variant_ids: [...variantIds], total_count: variantIds.length };
       }
-      if (operationId === "CreateGift") {
-        if (
-          this.#writeNoops.has("kit_request:CreateGift") ||
-          this.#writeNoops.has("CreateGift")
-        ) {
-          return { ok: true };
-        }
-        const body = arguments_.body as components["schemas"]["CreateGiftRequest"];
-        const created: FakeGift = {
-          id: `gift-${this.#giftSequence++}`,
-          title: body.title,
-          min_cart_total: body.min_cart_total,
-          status: "INACTIVE",
-          default_sort: body.default_sort ?? "POPULARITY",
-        };
-        this.#gifts.push(created);
-        this.#bindings[`GetGiftVariants:${created.id}`] = [...body.variant_ids];
-        return structuredClone(created);
-      }
-      if (operationId === "UpdateGift") {
-        if (
-          this.#writeNoops.has(`kit_request:UpdateGift:${id}`) ||
-          this.#writeNoops.has("kit_request:UpdateGift")
-        ) {
-          return { ok: true };
-        }
-        const found = this.#gifts.find((candidate) => candidate.id === id);
-        if (!found) throw new Error(`Gift ${id} is not prepared in FakeStoreMcp`);
-        Object.assign(
-          found,
-          structuredClone(arguments_.body as components["schemas"]["UpdateGiftRequest"]),
-        );
-        return structuredClone(found);
-      }
-      if (operationId === "AddGiftVariants" || operationId === "RemoveGiftVariants") {
-        const requested = (arguments_.body as components["schemas"]["GiftVariantsRequest"])
-          .variant_ids;
-        if (
-          this.#writeNoops.has(`kit_request:${operationId}:${id}`) ||
-          this.#writeNoops.has(`kit_request:${operationId}`) ||
-          this.#writeNoops.has(operationId)
-        ) {
-          return { ok: true };
-        }
-        const key = `GetGiftVariants:${id}`;
-        const current = this.#bindings[key] ?? [];
-        this.#bindings[key] =
-          operationId === "RemoveGiftVariants"
-            ? current.filter((candidate) => !requested.includes(candidate))
-            : [...new Set([...current, ...requested])];
-        return { ok: true };
-      }
-      if (operationId === "DeleteGift") {
-        const index = this.#gifts.findIndex((candidate) => candidate.id === id);
-        if (index < 0) throw new Error(`Gift ${id} is not prepared in FakeStoreMcp`);
-        this.#gifts.splice(index, 1);
-        delete this.#bindings[`GetGiftVariants:${id}`];
-        return { ok: true };
-      }
     }
 
     if (name === "get_category") {
@@ -939,116 +689,6 @@ export class FakeStoreMcp {
       const found = this.#collections.find((candidate) => candidate.id === id);
       if (!found) throw new Error(`Collection ${id} is not prepared in FakeStoreMcp`);
       return structuredClone(found);
-    }
-
-    if (name === "create_discount") {
-      this.#record(name, arguments_);
-      const error = this.#preparedWriteError(name);
-      if (error) throw error;
-      if (this.#writeNoops.has(name)) return { ok: true };
-      const request = arguments_.discount as components["schemas"]["CreateDiscountRequest"];
-      const created: FakeDiscount = {
-        id: `discount-${this.#discountSequence++}`,
-        title: request.title,
-        discount_value: structuredClone(request.discount_value),
-        discount_dates: structuredClone(request.discount_dates),
-        status: request.status,
-        binding_mode: request.binding_mode,
-      };
-      this.#discounts.push(created);
-      return structuredClone(created);
-    }
-
-    if (name === "create_promocode") {
-      this.#record(name, arguments_);
-      const error = this.#preparedWriteError(name);
-      if (error) throw error;
-      if (this.#writeNoops.has(name)) return { ok: true };
-      const request = arguments_.promocode as components["schemas"]["CreatePromocodeRequest"];
-      const created: FakePromocode = {
-        id: `promocode-${this.#promocodeSequence++}`,
-        code: request.code,
-        title: request.title,
-        discount_value: structuredClone(request.discount_value),
-        minimum_order_amount: request.minimum_order_amount ?? "0.00",
-        max_usage: request.max_usage,
-        max_discount_amount: request.max_discount_amount,
-        one_time_use: request.one_time_use ?? false,
-        first_order_only: request.first_order_only ?? false,
-        show_in_pdp: request.show_in_pdp ?? false,
-        // The API copies show_in_pdp when show_in_cart is not sent.
-        show_in_cart: request.show_in_cart ?? request.show_in_pdp ?? false,
-        subscribed_only: request.subscribed_only ?? false,
-        promocode_dates: structuredClone(request.promocode_dates),
-        type: request.type,
-        binding_mode: request.binding_mode,
-        status: "INACTIVE",
-        usage_count: 0,
-      };
-      this.#promocodes.push(created);
-      return structuredClone(created);
-    }
-
-    if (name === "manage_promocode_objects") {
-      this.#record(name, arguments_);
-      const id = String(arguments_.id);
-      const error = this.#preparedWriteError(name, id);
-      if (error) throw error;
-      if (this.#writeNoops.has(`${name}:${id}`) || this.#writeNoops.has(name)) return { ok: true };
-      const promocode = this.#promocodes.find((candidate) => candidate.id === id);
-      if (!promocode) throw new Error(`Promocode ${id} is not prepared in FakeStoreMcp`);
-      const objects = arguments_.objects as components["schemas"]["PromocodeObjects"];
-      const entries: Array<[string, string[] | undefined]> = [
-        ["GetPromocodeVariantIDs", objects.product_variant_ids],
-        ["GetPromocodeCategoryIDs", objects.category_ids],
-        ["GetPromocodeCollectionIDs", objects.collection_ids],
-      ];
-      for (const [operationId, requestedIds] of entries) {
-        if (!requestedIds) continue;
-        const key = `${operationId}:${id}`;
-        const current = this.#bindings[key] ?? [];
-        this.#bindings[key] =
-          arguments_.action === "remove"
-            ? current.filter((candidate) => !requestedIds.includes(candidate))
-            : [...new Set([...current, ...requestedIds])];
-      }
-      if ((objects.category_ids?.length ?? 0) + (objects.collection_ids?.length ?? 0) > 0) {
-        promocode.binding_mode = "SELECTED_CATEGORIES_COLLECTIONS";
-      } else if ((objects.product_variant_ids?.length ?? 0) > 0) {
-        promocode.binding_mode = "SELECTED_VARIANTS";
-      }
-      return { ok: true };
-    }
-
-    if (name === "manage_discount_objects") {
-      this.#record(name, arguments_);
-      const id = String(arguments_.id);
-      const error = this.#preparedWriteError(name, id);
-      if (error) throw error;
-      if (this.#writeNoops.has(`${name}:${id}`) || this.#writeNoops.has(name)) return { ok: true };
-      const discount = this.#discounts.find((candidate) => candidate.id === id);
-      if (!discount) throw new Error(`Discount ${id} is not prepared in FakeStoreMcp`);
-      const objects = arguments_.objects as components["schemas"]["DiscountObjects"];
-      const entries: Array<[string, string[] | undefined]> = [
-        ["GetDiscountVariantIDs", objects.product_variant_ids],
-        ["GetDiscountCategoryIDs", objects.category_ids],
-        ["GetDiscountCollectionIDs", objects.collection_ids],
-      ];
-      for (const [operationId, requestedIds] of entries) {
-        if (!requestedIds) continue;
-        const key = `${operationId}:${id}`;
-        const current = this.#bindings[key] ?? [];
-        this.#bindings[key] =
-          arguments_.action === "remove"
-            ? current.filter((candidate) => !requestedIds.includes(candidate))
-            : [...new Set([...current, ...requestedIds])];
-      }
-      if ((objects.category_ids?.length ?? 0) + (objects.collection_ids?.length ?? 0) > 0) {
-        discount.binding_mode = "SELECTED_CATEGORIES_COLLECTIONS";
-      } else if ((objects.product_variant_ids?.length ?? 0) > 0) {
-        discount.binding_mode = "SELECTED_VARIANTS";
-      }
-      return { ok: true };
     }
 
     return this.#base.call(name, arguments_);
