@@ -2,7 +2,7 @@
 name: a1-yandex-kit-catalog
 description: "Manage the Yandex KIT store catalog over its REST API: products, variants (SKUs, prices, stocks), bulk price/stock sync, variant documents (attachments), categories, characteristics (including groups and colors), product videos, collections, context collections and badges. Use when creating, updating, archiving or querying catalog entities in a Yandex KIT store, when syncing a catalog with 1C, ERP or PIM (bulk create/update, external IDs), when exporting storefront links of products to a CMS, PIM or feed, when changing a product card's URL (slug) or how the card switches between variants. Russian triggers include: «заведи товар», «обнови цены», «загрузи остатки», «поменяй категорию», «добавь видео к товару», «синхронизируй каталог», «свяжи товары с 1С», «дай ссылку на товар», «выгрузи ссылки на товары», «поменяй адрес карточки», «смени URL товара», «покажи размеры кнопками»."
 compatibility: "Requires Node.js >= 20"
-allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
+allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-project__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
   version: "1.16.0"
