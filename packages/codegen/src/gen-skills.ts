@@ -699,8 +699,9 @@ ${DOMAIN_TRAILER}`,
       "geo regions, file uploads, redirects, blog/news posts and system alerts. Use when reading " +
       "store metadata, managing warehouses or redirects, uploading files, publishing news or " +
       "triaging store alerts in a Yandex KIT store. " +
-      "Russian triggers include: «покажи склады», «создай склад», «загрузи файл», " +
-      "«опубликуй новость», «какие алерты у магазина», «настрой редирект».",
+      "Russian triggers include: «к какому магазину ты подключён», «покажи склады», " +
+      "«создай склад», «загрузи файл», «опубликуй новость», «какие алерты у магазина», " +
+      "«настрой редирект».",
     overview: `Covers the store-level domain of the Yandex KIT e-commerce API — tags: Магазин,
 Склады, Пользователи, Гео, Файлы, Редиректы, Новости, Алерты. This is where you read the
 store profile and the API user, manage warehouses, upload files, and maintain SEO
