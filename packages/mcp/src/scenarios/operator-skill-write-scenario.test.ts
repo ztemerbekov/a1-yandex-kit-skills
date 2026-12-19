@@ -259,158 +259,6 @@ test("an exact cancellation batch continues after a local error and retains the 
   );
 });
 
-test("an exact SKU price change reads, writes the stated value once, and verifies it", async () => {
-  const mcp = new FakeOperatorMcp({ orders: [], variants: [variant()] });
-
-  const result = await runOperatorScenario({
-    request: "Поставь цену 4 990 для SKU-42",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.deepEqual(
-    mcp.calls
-      .filter((call) => ["get_variant", "update_variant"].includes(call.name))
-      .map((call) => ({ name: call.name, arguments: call.arguments })),
-    [
-      { name: "get_variant", arguments: { id: "variant-42" } },
-      {
-        name: "update_variant",
-        arguments: {
-          id: "variant-42",
-          variant: { pricing: { price: "4990.00" } },
-        },
-      },
-      { name: "get_variant", arguments: { id: "variant-42" } },
-    ],
-  );
-  assert.equal(mcp.calls.filter((call) => call.name === "update_variant").length, 1);
-});
-
-test("an exact HIDDEN SKU remains addressable like the real list_variants contract", async () => {
-  const mcp = new FakeOperatorMcp({
-    orders: [],
-    variants: [variant({ status: "HIDDEN" })],
-  });
-
-  const result = await runOperatorScenario({
-    request: "Поставь цену 4 990 для SKU-42",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.equal(mcp.calls.filter((call) => call.name === "update_variant").length, 1);
-});
-
-test("duplicate exact SKU matches require an ID and perform no write", async () => {
-  const mcp = new FakeOperatorMcp({
-    orders: [],
-    variants: [
-      variant({ id: "variant-a", sku: "DUP" }),
-      variant({ id: "variant-b", sku: "DUP" }),
-    ],
-  });
-
-  const result = await runOperatorScenario({
-    request: "Поставь цену 100 для DUP",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.equal(mcp.writeCalls.length, 0);
-});
-
-test("a truncated SKU lookup cannot prove uniqueness and performs no write", async () => {
-  const mcp = new FakeOperatorMcp({
-    orders: [],
-    variants: [variant({ sku: "DUP" })],
-    truncated: { variants: true },
-  });
-
-  const result = await runOperatorScenario({
-    request: "Поставь цену 100 для DUP",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.equal(mcp.writeCalls.length, 0);
-});
-
-test("a partial actual coverage envelope cannot write a visible SKU", async () => {
-  const mcp = new ActualCoverageEnvelopeMcp({
-    orders: [],
-    variants: [variant({ sku: "DUP" })],
-    truncated: { variants: true },
-  });
-
-  await runOperatorScenario({
-    request: "Поставь цену 100 для DUP",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.equal(mcp.writeCalls.length, 0);
-  assert.equal(mcp.observedEnvelopes.length, 1);
-  assert.equal(mcp.observedEnvelopes[0]?.coverage, "partial");
-  assert.equal("pages" in mcp.observedEnvelopes[0]!, false);
-  assert.equal("truncated" in mcp.observedEnvelopes[0]!, false);
-});
-
-test("an explicit variant ID wins over a coincidentally matching SKU", async () => {
-  const mcp = new FakeOperatorMcp({
-    orders: [],
-    variants: [
-      variant({ id: "DUP", sku: "PRIMARY" }),
-      variant({ id: "variant-other", sku: "DUP" }),
-    ],
-    truncated: { variants: true },
-  });
-
-  const result = await runOperatorScenario({
-    request: "Поставь цену 100 для DUP",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.deepEqual(
-    mcp.calls
-      .filter((call) => call.name === "update_variant")
-      .map((call) => call.arguments.id),
-    ["DUP"],
-  );
-});
-
-test("an explicit UUID bypasses a failed list lookup and uses its detail read", async () => {
-  const id = "00000000-0000-4000-8000-000000000042";
-  const mcp = new FakeOperatorMcp({
-    orders: [],
-    variants: [variant({ id, sku: "PRIMARY" })],
-    readErrors: {
-      list_variants: new Error("variant list unavailable"),
-    },
-  });
-
-  const result = await runOperatorScenario({
-    request: `Поставь цену 100 для ${id}`,
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.deepEqual(
-    mcp.calls
-      .filter((call) => ["list_variants", "get_variant", "update_variant"].includes(call.name))
-      .map((call) => call.name),
-    ["get_variant", "update_variant", "get_variant"],
-  );
-});
-
 test("duplicate order numbers require an ID and perform no write", async () => {
   const mcp = new FakeOperatorMcp({
     orders: [
@@ -427,80 +275,6 @@ test("duplicate order numbers require an ID and perform no write", async () => {
   });
 
   assert.equal(mcp.writeCalls.length, 0);
-});
-
-test("an exact stock change preserves other warehouses and verifies the stated quantity", async () => {
-  const mcp = new FakeOperatorMcp({
-    orders: [],
-    variants: [
-      variant({
-        stocks: [
-          { warehouse_id: "warehouse-1", quantity: 3, reserved: 1 },
-          { warehouse_id: "warehouse-2", quantity: 8, reserved: 2 },
-        ],
-      }),
-    ],
-  });
-
-  const result = await runOperatorScenario({
-    request: "Установи остаток 5 для SKU-42 на складе warehouse-1",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.deepEqual(
-    mcp.calls
-      .filter((call) => ["get_variant", "update_variant"].includes(call.name))
-      .map((call) => ({ name: call.name, arguments: call.arguments })),
-    [
-      { name: "get_variant", arguments: { id: "variant-42" } },
-      {
-        name: "update_variant",
-        arguments: {
-          id: "variant-42",
-          variant: {
-            stocks: [
-              { warehouse_id: "warehouse-1", quantity: 5, reserved: 1 },
-              { warehouse_id: "warehouse-2", quantity: 8, reserved: 2 },
-            ],
-          },
-        },
-      },
-      { name: "get_variant", arguments: { id: "variant-42" } },
-    ],
-  );
-  assert.equal(mcp.calls.filter((call) => call.name === "update_variant").length, 1);
-});
-
-test("a stock change is ambiguous when verification loses a sibling warehouse", async () => {
-  const mcp = new FakeOperatorMcp({
-    orders: [],
-    variants: [
-      variant({
-        stocks: [
-          { warehouse_id: "warehouse-1", quantity: 3, reserved: 1 },
-          { warehouse_id: "warehouse-2", quantity: 8, reserved: 2 },
-        ],
-      }),
-    ],
-    variantWriteOverrides: {
-      "update_variant:variant-42": {
-        stocks: [
-          { warehouse_id: "warehouse-1", quantity: 5, reserved: 1 },
-        ],
-      },
-    },
-  });
-
-  const result = await runOperatorScenario({
-    request: "Установи остаток 5 для SKU-42 на складе warehouse-1",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.equal(mcp.writeCalls.length, 1);
 });
 
 test("an exact promocode limit change reads, writes once, and verifies it", async () => {
@@ -704,7 +478,7 @@ test("standalone exact webhook activation authorizes validation with activate=tr
   );
 });
 
-test("confirmation, cancellation and price timeouts are attempted once, re-read, and ambiguous", async () => {
+test("confirmation and cancellation timeouts are attempted once, re-read, and ambiguous", async () => {
   const timeout = new Error("request timed out after 30000ms");
   timeout.name = "TimeoutError";
   const cases = [
@@ -727,17 +501,6 @@ test("confirmation, cancellation and price timeouts are attempted once, re-read,
       tool: "cancel_order",
       read: "get_order",
       id: "order-302",
-    },
-    {
-      request: "Поставь цену 4 990 для SKU-42",
-      mcp: new FakeOperatorMcp({
-        orders: [],
-        variants: [variant()],
-        writeErrors: { "update_variant:variant-42": timeout },
-      }),
-      tool: "update_variant",
-      read: "get_variant",
-      id: "variant-42",
     },
   ];
 
@@ -852,24 +615,6 @@ test("a confirmation batch separates failed and ambiguous items and continues", 
   assert.equal(mcp.calls.filter((call) => call.name === "confirm_order").length, 3);
 });
 
-test("a successful mutation response with a mismatching re-read is ambiguous", async () => {
-  const mcp = new FakeOperatorMcp({
-    orders: [],
-    variants: [variant()],
-    writeNoops: ["update_variant:variant-42"],
-  });
-
-  const result = await runOperatorScenario({
-    request: "Поставь цену 4 990 для SKU-42",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.equal(mcp.calls.filter((call) => call.name === "update_variant").length, 1);
-  assert.equal(mcp.calls.filter((call) => call.name === "get_variant").length, 2);
-});
-
 test("review, show, inspect and find intents stay read-only while actually reading the store", async () => {
   for (const request of [
     "Проверь магазин",
@@ -889,18 +634,4 @@ test("review, show, inspect and find intents stay read-only while actually readi
     assert.ok(mcp.calls.length > 0, `${request}: expected read calls`);
     assert.equal(mcp.writeCalls.length, 0, `${request}: expected no write calls`);
   }
-});
-
-test("a price repair without a stated value asks for that value and performs no write", async () => {
-  const mcp = new FakeOperatorMcp({ orders: [], variants: [variant()] });
-
-  const result = await runOperatorScenario({
-    request: "Исправь цену SKU-42",
-    kitContext: true,
-    now: NOW,
-    mcp,
-  });
-
-  assert.equal(mcp.calls.length, 0);
-  assert.equal(mcp.writeCalls.length, 0);
 });

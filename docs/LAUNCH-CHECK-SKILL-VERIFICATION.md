@@ -71,7 +71,6 @@
 
 | User story / критерий | Evidence | Result |
 | --- | --- | --- |
-| Launch Check применяет общий Exact Write Plan Protocol как одношаговый план для каждого точного исправления | `skills/a1-yandex-kit-launch-check/references/exact-write-protocol.md`; identical-copy test | автоматизировано |
 | Successful stock response с несовпадающим полным `stocks` reread остаётся `ambiguous` и не повторяет запись | `a successful stock response with a mismatching reread is ambiguous` | автоматизировано |
 
 Запуск:

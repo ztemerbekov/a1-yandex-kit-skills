@@ -55,7 +55,6 @@
         "./a1-yandex-kit-store",
         "./a1-yandex-kit-webhooks",
         "./a1-yandex-kit-operator",
-        "./a1-yandex-kit-catalog-doctor",
         "./a1-yandex-kit-promo-launcher",
         "./a1-yandex-kit-launch-check"
       ]

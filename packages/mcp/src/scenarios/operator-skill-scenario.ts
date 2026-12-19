@@ -843,7 +843,7 @@ async function inspectStore(mcp: FakeOperatorMcp, now: Date): Promise<Operationa
         object,
         facts: "опубликованный SKU не имеет положительной базовой цены",
         consequence: "витрина не может корректно предложить товар покупателю",
-        action: "передать полный аудит в a1-yandex-kit-catalog-doctor и указать правильную цену",
+        action: "передать полный аудит в a1-yandex-kit-catalog и указать правильную цену",
         critical: true,
       });
     }
@@ -864,7 +864,7 @@ async function inspectStore(mcp: FakeOperatorMcp, now: Date): Promise<Operationa
         object,
         facts: "нет изображения",
         consequence: "карточка хуже продаёт и может выглядеть незавершённой",
-        action: "передать глубокую проверку изображений в a1-yandex-kit-catalog-doctor",
+        action: "передать глубокую проверку изображений в a1-yandex-kit-catalog",
         critical: false,
       });
     }
@@ -884,7 +884,7 @@ async function inspectStore(mcp: FakeOperatorMcp, now: Date): Promise<Operationa
         object,
         facts: "у родительского продукта нет активной категории",
         consequence: "опубликованный товар может быть недоступен в навигации витрины",
-        action: "передать выбор правильной категории в a1-yandex-kit-catalog-doctor",
+        action: "передать выбор правильной категории в a1-yandex-kit-catalog",
         critical: true,
       });
     }
@@ -1461,90 +1461,6 @@ export async function runOperatorScenario({
         message: "Уточните действие: заказы нужно подтвердить или отменить?",
       },
     ]);
-  }
-
-  const missingPrice = request.match(/исправь\s+цену\s+([^\s,]+)/iu);
-  if (missingPrice) {
-    return finishMutationReport(mcp, [
-      {
-        kind: "ambiguous",
-        message: `Укажите точную новую цену для ${missingPrice[1]}; без значения запись не выполняется`,
-      },
-    ]);
-  }
-
-  const priceChange = request.match(
-    /поставь\s+цену\s+([\d\s]+(?:[.,]\d{1,2})?)\s+для\s+([^\s,]+)/iu,
-  );
-  if (priceChange) {
-    const rawPrice = priceChange[1]!.replace(/\s+/gu, "").replace(",", ".");
-    const price = Number(rawPrice).toFixed(2);
-    const reference = priceChange[2]!;
-    const resolution = await findVariantByReference(mcp, reference);
-    if (resolution.outcome) return finishMutationReport(mcp, [resolution.outcome]);
-    const matched = resolution.matched;
-    const outcome = await executeVerifiedMutation({
-      subject: `SKU ${matched.sku} (${matched.id})`,
-      initialBefore: resolution.fromDetail ? matched : undefined,
-      read: () => mcp.call("get_variant", { id: matched.id }) as Promise<OperatorVariant>,
-      write: (before) =>
-        mcp.call("update_variant", {
-        id: before.id,
-        variant: { pricing: { price } },
-        }),
-      verifyAfter: (after) => ({
-        valid: after.pricing.price === price,
-        message:
-          after.pricing.price === price
-            ? `SKU ${after.sku} (${after.id}): цена установлена ${price}`
-            : `SKU ${after.sku} (${after.id}): ожидалась цена ${price}, прочитано ${after.pricing.price ?? "нет цены"}`,
-      }),
-    });
-    return finishMutationReport(mcp, [outcome]);
-  }
-
-  const stockChange = request.match(
-    /(?:установи|поставь)\s+остаток\s+(\d+)\s+для\s+([^\s,]+)\s+на\s+складе\s+([^\s,]+)/iu,
-  );
-  if (stockChange) {
-    const quantity = Number(stockChange[1]);
-    const reference = stockChange[2]!;
-    const warehouseId = stockChange[3]!;
-    const resolution = await findVariantByReference(mcp, reference);
-    if (resolution.outcome) return finishMutationReport(mcp, [resolution.outcome]);
-    const matched = resolution.matched;
-    const outcome = await executeVerifiedMutation({
-      subject: `SKU ${matched.sku} (${matched.id}), склад ${warehouseId}`,
-      initialBefore: resolution.fromDetail ? matched : undefined,
-      read: () => mcp.call("get_variant", { id: matched.id }) as Promise<OperatorVariant>,
-      validateBefore: (before) =>
-        before.stocks.some((stock) => stock.warehouse_id === warehouseId)
-          ? undefined
-          : `склад ${warehouseId} отсутствует в текущих остатках; источник нового склада нужно уточнить`,
-      write: (before) =>
-        mcp.call("update_variant", {
-          id: before.id,
-          variant: {
-            stocks: before.stocks.map((stock) =>
-              stock.warehouse_id === warehouseId ? { ...stock, quantity } : stock,
-            ),
-          },
-        }),
-      verifyAfter: (after, before) => {
-        const expectedStocks = before.stocks.map((stock) =>
-          stock.warehouse_id === warehouseId ? { ...stock, quantity } : stock,
-        );
-        const matchesExpectedState =
-          JSON.stringify(after.stocks) === JSON.stringify(expectedStocks);
-        return {
-          valid: matchesExpectedState,
-          message: matchesExpectedState
-            ? `SKU ${after.sku} (${after.id}), склад ${warehouseId}: остаток установлен ${quantity}; полный массив остатков подтверждён`
-            : `SKU ${after.sku} (${after.id}): ожидался полный массив stocks ${JSON.stringify(expectedStocks)}, прочитано ${JSON.stringify(after.stocks)}`,
-        };
-      },
-    });
-    return finishMutationReport(mcp, [outcome]);
   }
 
   const promocodeLimit = request.match(

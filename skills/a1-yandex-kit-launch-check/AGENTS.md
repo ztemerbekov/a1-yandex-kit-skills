@@ -26,9 +26,7 @@ First read the repo contract: ../../CLAUDE.md.
   candidates come from published variants' `relative_link_url` first and from
   adapter-discovered root links second; both obey the same-origin rule.
 - Fix reruns retain already collected web and checkout evidence; fixes route
-  through operator/catalog-doctor and promo-launcher semantics.
-- `references/exact-write-protocol.md` is generated from
-  `packages/codegen/src/skill-src/` — edit the source and run `npm run gen`.
+  through `a1-yandex-kit-catalog` and promo-launcher semantics.
 - `metadata.version` is bumped by hand (see CLAUDE.md «Version sync»).
 
 ## How to verify an edit

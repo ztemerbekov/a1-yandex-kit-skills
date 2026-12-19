@@ -15,7 +15,7 @@ test("portable package validates against the pinned Agent Plugins schemas", () =
   assert.equal(result.pluginName, "a1-yandex-kit-skills");
   assert.equal(typeof result.pluginVersion, "string");
   assert.deepEqual(result.mcpServerNames, ["yandex-kit"]);
-  assert.equal(result.skillNames.length, 11);
+  assert.equal(result.skillNames.length, 10);
   assert.ok(result.skillNames.includes("a1-yandex-kit-setup"));
 });
 

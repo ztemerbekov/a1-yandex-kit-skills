@@ -34,8 +34,7 @@ GitHub Release → Glama → awesome-mcp-servers.
 grep -rn "<старая версия>" --include="*.json" --include="*.ts" --include="*.md" . | grep -v node_modules
 ```
 
-Версии четырёх сценарных скиллов (`operator`, `catalog-doctor`, `promo-launcher`,
-`launch-check`) живут в их `SKILL.md` и бампаются вручную — только когда меняется
+Версии трёх сценарных скиллов (`operator`, `promo-launcher`, `launch-check`) живут в их `SKILL.md` и бампаются вручную — только когда меняется
 содержимое самого скилла, поэтому они намеренно отстают от версии пакетов.
 
 ## 1. Предпубликационные проверки

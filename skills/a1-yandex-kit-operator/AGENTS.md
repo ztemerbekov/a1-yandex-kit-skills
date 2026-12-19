@@ -6,12 +6,14 @@ First read the repo contract: ../../CLAUDE.md.
 
 - Write without an explicit owner imperative carrying an exact target, action
   and value. «Проверь», «покажи», «разбери», «найди» stay read-only; a missing
-  business value (price, quantity, warehouse, webhook URL/event, reason rule)
-  becomes one concrete question, never an inferred value.
+  business value (promotion rule, webhook URL/event) becomes one concrete
+  question, never an inferred value.
+- Change the catalog. Prices, stock, categories, characteristics and media
+  belong to `a1-yandex-kit-catalog`.
 - Claim clean coverage from a partial read. The review reads every order page
   up to `total_count`; a failed page turns into an exact coverage statement.
-- Retry a mutation after timeout/5xx/abort — one attempt, then the
-  `completed`/`failed`/`ambiguous` outcome from the shared write protocol.
+- Retry a mutation after timeout/5xx/abort — one attempt, then report the
+  outcome as completed, failed or ambiguous.
 - Promise operations the KIT API lacks: refunds, arbitrary order/payment/
   delivery statuses, contacting the client, detecting «непросмотренные заказы»
   (no read/unread field exists).
@@ -23,9 +25,7 @@ First read the repo contract: ../../CLAUDE.md.
 - Russian report vocabulary: «Текущий операционный статус» / «Срочный
   операционный срез», the Выполнено/Не выполнено/Неоднозначно counters, and
   the closing line about the missing order-view flag.
-- Links to `../a1-yandex-kit/references/merchant-communication.md` and
-  `references/exact-write-protocol.md`. The latter is generated from
-  `packages/codegen/src/skill-src/` — edit the source and run `npm run gen`.
+- The link to `../a1-yandex-kit/references/merchant-communication.md`.
 - `metadata.version` is bumped by hand (see CLAUDE.md «Version sync»).
 
 ## How to verify an edit

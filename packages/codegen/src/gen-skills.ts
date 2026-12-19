@@ -6,7 +6,6 @@
  *   skills/<name>/data/kit_v1.json.gz     — gzipped OpenAPI spec (shared by the scripts)
  *   skills/<name>/scripts/search_docs.mjs — dep-free search/inspect (node builtins only)
  *   skills/<name>/scripts/validate.mjs    — esbuild bundle vendoring Ajv (offline validation)
- *   skills/<consumer>/references/exact-write-protocol.md — shared write-plan safety core
  *   skills/a1-yandex-kit/references/merchant-communication.md — communication contract
  *     (every generated SKILL.md links it from its Communication section)
  *
@@ -43,9 +42,6 @@ const MERGE_PATCH_OPS = [
   "UpdateVariantAttachment",
   "UpdateWarehouse",
 ];
-const EXACT_WRITE_PLAN_RELATIVE_PATH = "references/exact-write-protocol.md";
-const EXACT_WRITE_PLAN_GENERATED_HEADER =
-  "<!-- Generated from packages/codegen/src/skill-src/references/exact-write-protocol.md; do not edit. -->\n\n";
 const MERCHANT_COMMUNICATION_RELATIVE_PATH = "references/merchant-communication.md";
 const MERCHANT_COMMUNICATION_GENERATED_HEADER =
   "<!-- Generated from packages/codegen/src/skill-src/references/merchant-communication.md; do not edit. -->\n\n";
@@ -1132,10 +1128,6 @@ function renderSkillMd(skill: SkillDef): string {
 const specGz = gzip(specBytes, { level: 9 });
 
 const searchDocsScript = readFileSync(SKILL_SRC_DIR + "search_docs.mjs", "utf8");
-const exactWritePlanProtocol = readFileSync(
-  SKILL_SRC_DIR + "references/exact-write-protocol.md",
-  "utf8",
-);
 const merchantCommunicationContract = readFileSync(
   SKILL_SRC_DIR + "references/merchant-communication.md",
   "utf8",
@@ -1188,18 +1180,6 @@ for (const skill of SKILLS) {
   writeFileSync(dir + "scripts/validate.mjs", validateScript);
 }
 
-const exactWritePlanConsumers = syncGeneratedSkillReference({
-  skillsDir: OUT_DIR,
-  relativePath: EXACT_WRITE_PLAN_RELATIVE_PATH,
-  generatedHeader: EXACT_WRITE_PLAN_GENERATED_HEADER,
-  source: exactWritePlanProtocol,
-});
-if (exactWritePlanConsumers.length === 0) {
-  throw new Error(
-    `No SKILL.md declares a Markdown link to ${EXACT_WRITE_PLAN_RELATIVE_PATH}`,
-  );
-}
-
 // The router skill declares the local link in its generated SKILL.md, so it hosts
 // the generator-owned copy that every other skill's Communication section points at.
 const merchantCommunicationHosts = syncGeneratedSkillReference({
@@ -1221,7 +1201,5 @@ syncConnectionsModule();
 console.log(
   `gen-skills: ${SKILLS.length} skills (${SKILLS.map((s) => s.name).join(", ")}), ` +
     `data ${specGz.length} bytes gz, validate.mjs ${validateScript.length} bytes, ` +
-    `shared exact write-plan protocol for ${exactWritePlanConsumers.length} declared skills ` +
-    `(${exactWritePlanConsumers.join(", ")}), ` +
     `merchant communication contract hosted by ${merchantCommunicationHosts.join(", ")}`,
 );

@@ -66,11 +66,8 @@ Apply this boundary in reasoning; client-side text filtering is not the control.
 - «Придумай акцию» asks for alternatives only. Do not create anything until the owner
   chooses exact business conditions.
 
-For every write request, read and apply
-[`references/exact-write-protocol.md`](references/exact-write-protocol.md) completely
-before resolving a target or calling a tool. Treat an existing-promotion change as a
-one-stage plan. Treat create, bind and activate as dependent stages when the requested
-outcome needs them; run a dependent stage only after the previous stage is verified.
+Treat create, bind and activate as dependent stages when the requested outcome needs
+them; run a dependent stage only after the previous stage is verified.
 
 ## Automatic-discount launch
 

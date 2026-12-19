@@ -31,7 +31,7 @@ text, code, file, or another artifact, or explicitly forbids additional text.
 
 Check the minimum Critical Chain of Jobs for a first sale without claiming that an API
 snapshot proves checkout. This scenario skill orchestrates `a1-yandex-kit-operator`,
-`a1-yandex-kit-catalog-doctor`, `a1-yandex-kit-promo-launcher` and the domain skills.
+`a1-yandex-kit-promo-launcher` and the domain skills.
 Use those skills for exact API contracts and deeper diagnosis.
 
 Requires the `a1-yandex-kit` MCP server and Node.js 20 or newer.
@@ -85,7 +85,7 @@ Return exactly one machine status with its Russian label:
    product and at least one active category. Name exact IDs for reserve greater than
    quantity and missing/archived warehouse references. Retain each variant's
    `relative_link_url` — the storefront check below uses it as its page source. Send
-   deeper structural defects to `a1-yandex-kit-catalog-doctor`.
+   deeper structural defects to `a1-yandex-kit-catalog`.
 4. Inspect active promotions. Report expired active entities, exhausted promocode
    limits and selected modes with no factual bindings. No promotions at all is valid
    and never blocks launch.
@@ -147,12 +147,11 @@ evidence and remaining unknowns.
 ## Exact fixes after a check
 
 The default launch check remains read-only. A finding, recommendation or «покажи»
-request never authorizes a mutation. For an explicit fix command, read and apply
-[`references/exact-write-protocol.md`](references/exact-write-protocol.md) completely,
-then route the exact object to the existing mechanism:
+request never authorizes a mutation. For an explicit fix command, route the exact object
+to the existing mechanism:
 
-- operator/catalog-doctor semantics for an exact price, stock, media, category or
-  characteristic change;
+- `a1-yandex-kit-catalog` for an exact price, stock, media, category or characteristic
+  change;
 - promo-launcher lifecycle semantics for an exact discount, promocode or gift change.
 
 Before every write, read the exact object; call the mutation once; read the object and

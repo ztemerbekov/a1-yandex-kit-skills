@@ -23,8 +23,6 @@ First read the repo contract: ../../CLAUDE.md.
 - Documented API defaults are reported, not invented: `0.00`/`false` for
   optional promocode fields, `POPULARITY` for gift sort.
 - Gift meta-writes go `get_operation_schema` → validate → one `kit_request`.
-- `references/exact-write-protocol.md` is generated from
-  `packages/codegen/src/skill-src/` — edit the source and run `npm run gen`.
 - The `../a1-yandex-kit/references/merchant-communication.md` link and the
   support-footer rules; `metadata.version` is bumped by hand.
 

@@ -52,7 +52,7 @@ More detail in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Tool list: [docs/TOOL
 - `packages/codegen` — private generators run via tsx: `gen-registry`, `gen-types`,
   `gen-docs`, `gen-skills`, `fetch-spec`, plus the offline Agent Plugins validator.
 - `skills/` — 6 generated API skills plus setup and the manually maintained
-  operator, catalog-doctor, promo-launcher and launch-check scenarios.
+  operator, promo-launcher and launch-check scenarios.
   Each manual scenario skill records its editing invariants in `skills/<name>/AGENTS.md`.
 - `plugin.json` + `mcp.json` — portable Agent Plugins package; `mcp.json` deliberately
   contains no store token.
@@ -69,9 +69,9 @@ CI fails on drift (`git add -N` + `git diff --exit-code`), so hand edits both br
 get silently overwritten by the next `gen`.
 
 `skills/a1-yandex-kit-setup/`, `skills/a1-yandex-kit-operator/`,
-`skills/a1-yandex-kit-catalog-doctor/`, `skills/a1-yandex-kit-promo-launcher/` and
-`skills/a1-yandex-kit-launch-check/` are manual top-level skills. `gen-skills.ts`
-only replaces the six directories it owns and must preserve these five.
+`skills/a1-yandex-kit-promo-launcher/` and `skills/a1-yandex-kit-launch-check/` are
+manual top-level skills. `gen-skills.ts` only replaces the six directories it owns and
+must preserve these four.
 
 ## Adding a curated tool
 
@@ -110,7 +110,7 @@ Keep MCP release versions aligned across `packages/mcp/package.json`,
 (root `version` **and** `packages[].version`). Keep plugin and skill release versions
 aligned across `plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, and
 `SKILL_VERSION` in `packages/codegen/src/gen-skills.ts`; then run `npm run gen` so every
-SKILL.md `metadata.version` matches (the four manual scenario skills are bumped by hand).
+SKILL.md `metadata.version` matches (the three manual scenario skills are bumped by hand).
 `mcpName` in `packages/mcp/package.json` must equal `name` in `server.json`.
 Release steps: [docs/PUBLISHING.md](docs/PUBLISHING.md).
 

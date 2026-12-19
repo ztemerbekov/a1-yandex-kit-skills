@@ -1,6 +1,6 @@
 ---
 name: a1-yandex-kit-operator
-description: "Use for an operational review or an exact owner-authorized change in a Yandex KIT store: «Как дела в магазине?», «Что срочного?», «Подтверди заказ 123», «Поставь цену 4 990 для SKU-42» or another command with an unambiguous target, action and value. Treat short «Как дела?» as a store request only when Yandex KIT context is already established."
+description: "Use for an operational review of a Yandex KIT store or an exact owner-requested order action: «Как дела в магазине?», «Что срочного?», «Подтверди заказ 123», «Отмени заказ 123». Treat short «Как дела?» as a store request only when Yandex KIT context is already established."
 metadata:
   author: Zinnur Temerbekov
   version: "1.16.0"
@@ -74,9 +74,9 @@ KIT order was used earlier). Otherwise ask one short question: «О чём ре�
 ## Intent and write boundary
 
 Requests such as «проверь», «покажи», «разбери», «найди», «как дела» and «что срочного»
-are always read-only. An explicit imperative such as «подтверди», «отмени», «поставь»,
-«установи», «измени» or «активируй» routes to the exact-write workflow. The shared
-authorization gate decides whether that write can begin.
+are always read-only. An explicit imperative such as «подтверди», «отмени», «установи»,
+«измени» or «активируй» routes to the write workflow below. Catalog changes — prices,
+stock, categories, characteristics and media — belong to `a1-yandex-kit-catalog`.
 
 Do not promise to find «непросмотренные заказы»: the KIT API exposes no read/unread
 field. Say this explicitly in the coverage note when relevant.
@@ -114,7 +114,7 @@ field. Say this explicitly in the coverage note when relevant.
    - if a parent product could not be read, report that as missing data rather than a
      missing-category defect;
    - send structural checks, chosen categories, images, prices and stock corrections to
-     `a1-yandex-kit-catalog-doctor`. Do not turn this fast slice into a deep audit.
+     `a1-yandex-kit-catalog`. Do not turn this fast slice into a deep audit.
 6. Read all active discounts (`list_discounts`) and promocodes (`list_promocodes`). Flag
    an active item whose `end_date` is past; flag a promocode where `usage_count` has
    reached `max_usage`; and for `SELECTED_VARIANTS` or
@@ -136,19 +136,12 @@ field. Say this explicitly in the coverage note when relevant.
    overdue delivery findings. For a full report sort findings as: existing order that
    needs action → risk of lost sale → money → reputation → storefront quality.
 
-## Exact write workflow
-
-For every explicit write request, read and apply
-[`references/exact-write-protocol.md`](references/exact-write-protocol.md) completely
-before resolving a target or calling a tool. Apply it independently to every target,
-including every batch item. The operation-specific rules below may narrow the shared
-protocol but never weaken it.
+## Write workflow
 
 For Operator, business values come directly from the owner's command. If a target,
 operation or value is missing, ask one concrete question about that gap. For example,
-«Обработай заказы» requires «Подтвердить или отменить?», while
-«Исправь цену SKU-42» requires the exact new price. A price, stock quantity, category,
-image, promotion rule, webhook URL/event or other business value is never inferred.
+«Обработай заказы» requires «Подтвердить или отменить?». A promotion rule, webhook
+URL/event or other business value is never inferred.
 
 Use these operation-specific rules:
 
@@ -161,11 +154,6 @@ Use these operation-specific rules:
   `cancel_order { id }`. A plural exact command may cancel several orders with one shared
   optional reason; keep a separate outcome for every order and continue after a local
   error.
-- Price and stock: resolve the exact SKU, call `get_variant`, then `update_variant` with
-  only the stated pricing change or with the full preserved `stocks` array when changing
-  one warehouse. Re-read and compare the entire expected `stocks` array, including every
-  sibling warehouse and untouched `reserved`, not just the changed quantity. Never
-  invent a warehouse or quantity.
 - Promotions: resolve one exact discount/promocode, read it, update only the explicitly
   stated status/value/limit or exact bindings, then re-read. Do not invent eligibility,
   dates, limits, values or conflict rules.

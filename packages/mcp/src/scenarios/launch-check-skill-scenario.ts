@@ -761,7 +761,7 @@ export async function runLaunchCheckScenario({
     );
   }
   if (risks.some((risk) => /каталог|SKU|склад|категор/iu.test(risk))) {
-    recommendations.push("Передать глубокие каталожные дефекты в a1-yandex-kit-catalog-doctor");
+    recommendations.push("Передать глубокие каталожные дефекты в a1-yandex-kit-catalog");
   }
 
   const coverage: LaunchCoverage = {
