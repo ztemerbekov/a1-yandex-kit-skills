@@ -2,7 +2,7 @@
 
 # A1 Yandex KIT — Store — endpoints
 
-## Endpoints (25 operations)
+## Endpoints (26 operations)
 
 ### Магазин
 
@@ -10,6 +10,7 @@
 | --- | --- | --- | --- |
 | GET | `/v1/store` | `GetStore` | Получение информации о магазине |
 | GET | `/v1/store/feeds` | `GetStoreFeeds` | Получение ссылок на фиды каталога |
+| GET | `/v2/store/feeds` | `GetStoreFeedsV2` | Получение ссылок на фиды каталога |
 
 ### Склады
 

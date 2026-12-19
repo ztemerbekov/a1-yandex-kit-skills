@@ -12,6 +12,7 @@ import { registerGiftCardTools } from "./tools/giftcards.js";
 import { registerDiscountTools } from "./tools/discounts.js";
 import { registerPromocodeTools } from "./tools/promocodes.js";
 import { registerBundleTools } from "./tools/bundles.js";
+import { registerPricingStrategyTools } from "./tools/pricing-strategies.js";
 import { registerWebhookTools } from "./tools/webhooks.js";
 import { registerWarehouseTools } from "./tools/warehouses.js";
 import { registerCollectionTools } from "./tools/collections.js";
@@ -48,6 +49,7 @@ export function createMcpServer(
   registerDiscountTools(server, client);
   registerPromocodeTools(server, client);
   registerBundleTools(server, client);
+  registerPricingStrategyTools(server, client);
   registerWebhookTools(server, client);
   registerWarehouseTools(server, client);
   registerCollectionTools(server, client);

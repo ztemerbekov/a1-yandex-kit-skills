@@ -5,7 +5,7 @@ compatibility: "Requires Node.js >= 20"
 allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
-  version: "1.15.0"
+  version: "1.16.0"
 ---
 
 # A1 Yandex KIT Skills
@@ -38,7 +38,7 @@ Apply this boundary in reasoning; client-side text filtering is not the control.
 Yandex KIT (kit.yandex.ru, beta) is Yandex's e-commerce store builder — effectively a
 Russian Shopify. Its REST API is a server-to-server layer for syncing catalog, stocks and
 prices and for managing orders between a merchant's backend and the platform. The official
-docs are in Russian; the full OpenAPI spec (192 operations) is bundled with this skill in
+docs are in Russian; the full OpenAPI spec (209 operations) is bundled with this skill in
 `data/kit_v1.json.gz` and searchable offline with the scripts below.
 
 ## API essentials
@@ -130,11 +130,12 @@ Prefer the focused skill when the task clearly belongs to one domain — each bu
 same scripts and data, plus the endpoint tables of its tags:
 
 - `a1-yandex-kit-catalog` — products, variants (SKUs, prices, stocks, bulk price/stock
-  sync), product card URLs (slugs), categories, characteristics (groups, colors), videos, collections, context
-  collections, badges.
+  sync, bulk create/update of 50 items, external IDs for 1C/ERP mapping, variant switcher
+  display), product card URLs (slugs), categories, characteristics (groups, colors), videos,
+  collections, context collections, badges.
 - `a1-yandex-kit-orders` — orders, customers, gift cards, additional services (addons).
 - `a1-yandex-kit-promotions` — discounts, promo codes, promocode groups, gifts, bundles
-  (наборы).
+  (наборы), automatic pricing strategies (автостратегии по индексу цен).
 - `a1-yandex-kit-store` — store profile, warehouses, users, geo, files, redirects,
   blog/news, alerts.
 - `a1-yandex-kit-webhooks` — webhooks: order events, HTTPS callbacks, signing secret.
@@ -154,7 +155,9 @@ one, or offer to drive the browser UI instead.
 | Product reviews and ratings | Nothing. | Cabinet → Reviews |
 | Product bundles (kits, наборы) | Supported: `/v1/bundles` — a percent discount (1-99) on a set of components, each selecting product cards, categories and collections, or the whole catalog; dates, statuses, archive/unarchive, no delete. | Use `a1-yandex-kit-promotions` (`create_bundle`, `manage_bundle_component_objects`). |
 | Payments and acquiring, Metrica/Webmaster, external integrations | Almost none: the single payment-side endpoint is `GET /v1/orders/{id}/payment-link`. Acquiring setup — nothing; webhooks (`/v1/webhooks`) are outgoing notifications, **not** an integration mechanism. | Cabinet → Settings → Integrations |
-| Feed import/export (YML) | Feed links exist: `GET /v1/store/feeds` returns permanent ICML/YML/YML_GOODS URLs. Import — nothing, and listing `/v1/variants` is not the feed either — say so explicitly. | Cabinet → Catalog → Import/export |
+| Feed import/export (YML) | Feed links exist: `GET /v2/store/feeds` returns permanent ICML/YML/YML_GOODS URLs, including regional YML_GOODS feeds (`region_ids`); `GET /v1/store/feeds` is deprecated. Import — nothing, and listing `/v1/variants` is not the feed either — say so explicitly. | Cabinet → Catalog → Import/export |
+| Repricing against Ozon/Wildberries (автостратегии, индекс цен) | Supported: `/v1/pricing-strategies` — raise, lower or align prices relative to the marketplaces, bound to variants, categories or collections; archive/unarchive, no delete. | Use `a1-yandex-kit-promotions` (`create_pricing_strategy`, `manage_pricing_strategy_objects`). |
+| Webhook delivery log, failed deliveries, manual redelivery | No endpoints: the API manages subscriptions only. | Cabinet → Settings → API → Webhooks |
 | Issuing or revoking API tokens | Cabinet only. | Cabinet → Settings → API |
 | Catalog SEO and meta tags for variants, categories and collections | `UpdateVariant`, `UpdateCategory` and `UpdateCollection` accept `seo_title`, `seo_h1` and `seo_description` in their request schemas. | Use the corresponding documented operation in `a1-yandex-kit-catalog`. |
 | Global site, domain and mailbox SEO/meta-tag settings | No public API endpoints for these settings. Redirects remain available through `/v1/redirects`. | Cabinet → Settings → Domain; Site → SEO |
@@ -170,10 +173,10 @@ finish the task, not to learn about API internals.
 
 ## Related MCP tools
 
-The bundled `mcp-yandex-kit` MCP server exposes **103 tools**. Curated tools
+The bundled `mcp-yandex-kit` MCP server exposes **118 tools**. Curated tools
 cover the everyday catalog/orders/promotions/store/webhooks workflows (they are listed
-in the domain skills); the meta trio below reaches **all 192 operations**:
+in the domain skills); the meta trio below reaches **all 209 operations**:
 
-- `search_operations` — Search the full catalog of all 192 Yandex KIT API operations by keyword.
+- `search_operations` — Search the full catalog of all 209 Yandex KIT API operations by keyword.
 - `get_operation_schema` — Get full metadata for one KIT API operation by operationId: HTTP method, path, path/query parameters, request content type, pagination info, and the fully dereferenced JSON schemas of the request body and response.
-- `kit_request` — Escape hatch that executes ANY of the 192 Yandex KIT API operations by operationId, including operations without a dedicated tool.
+- `kit_request` — Escape hatch that executes ANY of the 209 Yandex KIT API operations by operationId, including operations without a dedicated tool.

@@ -11,7 +11,9 @@
 // change drops the bindings -> delete) -> a webhook subscribed to CART_UPDATED
 // (create INACTIVE -> read -> delete) -> an INACTIVE bundle around the e2e
 // category (create -> bind -> retitle -> resend components -> archive, listing
-// filters, unarchive, archive again; bundles cannot be deleted) -> archive the variant
+// filters, unarchive, archive again; bundles cannot be deleted) -> bulk_update_variants
+// rename -> external IDs (set, read, clear) -> an INACTIVE pricing strategy bound to the
+// variant (create -> bind -> list objects -> archive; no delete) -> archive the variant
 // -> permanently delete it (DeleteVariant is only legal for ARCHIVED variants;
 // without this step every run leaves one more card in the merchant UI's
 // archive tab, see issue #54) -> archive the category. The product itself
@@ -49,10 +51,18 @@ const REQUIRED_TOOLS = [
   "update_bundle",
   "bundle_action",
   "manage_bundle_component_objects",
+  "bulk_update_variants",
+  "get_variant_external_ids",
+  "bulk_update_variant_external_ids",
+  "create_pricing_strategy",
+  "get_pricing_strategy",
+  "manage_pricing_strategy_objects",
+  "list_pricing_strategy_objects",
+  "pricing_strategy_action",
   "kit_request",
 ];
 
-const TOTAL_STEPS = 24;
+const TOTAL_STEPS = 28;
 
 const PRICE_INITIAL = "999.00";
 const PRICE_UPDATED = "1499.00";
@@ -225,6 +235,7 @@ async function main(): Promise<void> {
   let similarCardId: string | undefined;
   let webhookId: string | undefined;
   let bundleId: string | undefined;
+  let strategyId: string | undefined;
   let failed = false;
 
   try {
@@ -474,6 +485,76 @@ async function main(): Promise<void> {
     assertOk(restored.status === "INACTIVE", `unarchive restores INACTIVE (${String(restored.status)})`);
     await toolRetrying(client, "bundle_action", { id: bundleId, action: "archive" });
     step(21, "bundle_action unarchive: back as INACTIVE, archived again");
+
+    const bulkName = `E2E Bulk ${stamp}`;
+    const bulkResult = await tool(client, "bulk_update_variants", {
+      items: [{ id: variantId, name: bulkName }],
+    });
+    assertOk(bulkResult.ok === true, `bulk_update_variants answers {ok:true} (${JSON.stringify(bulkResult)})`);
+    const renamed = await tool(client, "get_variant", { id: variantId });
+    assertOk(renamed.name === bulkName, `bulk_update_variants name readback (${String(renamed.name)})`);
+    assertOk(renamed.status === "HIDDEN", "variant stays HIDDEN after bulk update");
+    step(22, "bulk_update_variants + get_variant: renamed, still HIDDEN");
+
+    type ExternalIds = { external_ids?: Array<{ system_type?: string; external_id?: string }> };
+    const externalId = `e2e-${Date.now()}`;
+    const setIds = await tool<{ items?: Array<{ status?: string }> }>(client, "bulk_update_variant_external_ids", {
+      items: [{ variant_id: variantId, external_ids: [{ system_type: "external_store", external_id: externalId }] }],
+    });
+    assertOk(setIds.items?.[0]?.status === "applied", `external ID set is applied (${JSON.stringify(setIds)})`);
+    const idsBack = await tool<ExternalIds>(client, "get_variant_external_ids", { id: variantId });
+    assertOk(
+      idsBack.external_ids?.some((e) => e.system_type === "external_store" && e.external_id === externalId) === true,
+      `external ID readback (${JSON.stringify(idsBack)})`,
+    );
+    await tool(client, "bulk_update_variant_external_ids", {
+      items: [{ variant_id: variantId, external_ids: [{ system_type: "external_store", external_id: null }] }],
+    });
+    const idsCleared = await tool<ExternalIds>(client, "get_variant_external_ids", { id: variantId });
+    assertOk(
+      idsCleared.external_ids?.some((e) => e.system_type === "external_store") !== true,
+      `null clears the external ID (${JSON.stringify(idsCleared)})`,
+    );
+    step(23, "bulk_update_variant_external_ids: set, read back, cleared by null");
+
+    // Pricing strategy: INACTIVE and bound only to the hidden e2e variant, so no price
+    // ever moves. Strategies cannot be deleted: each run leaves one ARCHIVED strategy.
+    const strategy = await tool<{ id?: string; status?: string }>(client, "create_pricing_strategy", {
+      strategy: {
+        title: `E2E strategy ${stamp}`,
+        value: { value: "5", type: "PERCENT" },
+        dates: { start_date: new Date().toISOString() },
+        status: "INACTIVE",
+        binding_mode: "SELECTED_VARIANTS",
+        effect_direction: "SUBTRACT",
+        price_index_sources: ["ozon"],
+      },
+    });
+    strategyId = idOf(strategy, "strategy");
+    assertOk(strategy.status === "INACTIVE", `new strategy is INACTIVE (${String(strategy.status)})`);
+    step(24, `create_pricing_strategy: id=${strategyId}`);
+
+    await toolRetrying(client, "manage_pricing_strategy_objects", {
+      id: strategyId,
+      action: "add",
+      objects: { product_variant_ids: [variantId] },
+    });
+    const strategyVariants = await tool<{ items?: unknown[] }>(client, "list_pricing_strategy_objects", {
+      id: strategyId,
+      type: "variants",
+      all: true,
+    });
+    assertOk(
+      strategyVariants.items?.includes(variantId) === true,
+      `variant bound to the strategy ()`,
+    );
+    await toolRetrying(client, "pricing_strategy_action", { id: strategyId, action: "archive" });
+    const archivedStrategy = await tool<{ status?: string }>(client, "get_pricing_strategy", { id: strategyId });
+    assertOk(
+      archivedStrategy.status === "ARCHIVED",
+      `archived strategy status (${String(archivedStrategy.status)})`,
+    );
+    step(25, "manage_pricing_strategy_objects + pricing_strategy_action: variant bound, archived");
   } catch (err) {
     failed = true;
     console.log(err instanceof Error ? err.message : String(err));
@@ -502,6 +583,18 @@ async function main(): Promise<void> {
         console.log(`cleanup: bundle archive failed: ${err instanceof Error ? err.message : err}`);
       }
     }
+    if (strategyId) {
+      try {
+        const left = await tool<{ status?: string }>(client, "get_pricing_strategy", { id: strategyId });
+        if (left.status !== "ARCHIVED") {
+          await toolRetrying(client, "pricing_strategy_action", { id: strategyId, action: "archive" });
+          console.log(`cleanup: pricing strategy archived (was ${String(left.status)})`);
+        }
+      } catch (err) {
+        failed = true;
+        console.log(`cleanup: pricing strategy archive failed: ${err instanceof Error ? err.message : err}`);
+      }
+    }
     if (similarCardId) {
       try {
         await toolRetrying(client, "delete_similar_cards", { product_card_id: similarCardId });
@@ -518,7 +611,7 @@ async function main(): Promise<void> {
         const archived = await tool(client, "get_variant", { id: variantId });
         assertOk(archived.status === "ARCHIVED", "variant is ARCHIVED after archive");
         variantArchived = true;
-        step(22, "variant_action: variant archived");
+        step(26, "variant_action: variant archived");
       } catch (err) {
         failed = true;
         console.log(`cleanup: variant archive failed: ${err instanceof Error ? err.message : err}`);
@@ -554,7 +647,7 @@ async function main(): Promise<void> {
           );
         }
         assertOk(readBack === undefined, "deleted variant must not be readable");
-        step(23, "kit_request DeleteVariant: variant deleted, readback is 404");
+        step(27, "kit_request DeleteVariant: variant deleted, readback is 404");
       } catch (err) {
         failed = true;
         console.log(`cleanup: variant delete failed: ${err instanceof Error ? err.message : err}`);
@@ -567,7 +660,7 @@ async function main(): Promise<void> {
           action: "archive",
           archive_variants: true,
         });
-        step(24, "category_action: category archived");
+        step(28, "category_action: category archived");
       } catch (err) {
         failed = true;
         console.log(`cleanup: category archive failed: ${err instanceof Error ? err.message : err}`);

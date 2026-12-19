@@ -8,9 +8,13 @@ uses JSON Merge Patch), upload files (`POST /v1/files` — with `POST /v1/videos
 catalog domain, one of the API's two `multipart/form-data` endpoints), list
 uploaded files with their URLs (`GetFiles` — images and other files only, videos
 live in the catalog domain), read the permanent catalog-feed links
-(`GetStoreFeeds`: ICML for RetailCRM, YML for Yandex Direct, YML_GOODS for
-Yandex Tovary), and maintain SEO
-redirects and blog/news posts.
+(`GetStoreFeedsV2`: ICML for RetailCRM, YML for Yandex Direct, YML_GOODS for
+Yandex Tovary — one general feed with empty `region_ids` or regional feeds, the general one
+disappearing once the store switches; `GetStoreFeeds` is deprecated), and maintain SEO
+redirects and blog/news posts. Blog posts gained structured `rich_content` (`content`
+is now the legacy body and optional on create) and a `revision` counter that grows on every
+change; `UpdateBlog` accepts `expected_revision` and can answer 409 on a data conflict, so
+re-read the post before retrying.
 
 `ArchiveWarehouse` is the cabinet's «Удалить склад»: besides the `ARCHIVED` status it
 switches off every shipping method of the warehouse, and `UnarchiveWarehouse` does not

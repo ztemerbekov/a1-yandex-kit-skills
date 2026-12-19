@@ -59,6 +59,7 @@ test("list tools with a status filter reject an empty array before the network",
     "list_characteristics",
     "list_collections",
     "list_discounts",
+    "list_pricing_strategies",
     "list_videos",
     "list_warehouses",
   ]);

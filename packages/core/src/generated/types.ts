@@ -394,7 +394,7 @@ export interface paths {
          *     - максимальный размер файла — 100 МБ;
          *     - поддерживаемые форматы: mp4, mov, webm, avi, flv;
          *     - видео дедуплицируются по содержимому: повторная загрузка того же файла не создает
-         *       дубликат, а возвращает уже загруженное видео;
+         *       дубликат, а возвращает идентификатор уже загруженного видео.
          *
          *     {% endnote %}
          */
@@ -481,6 +481,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/bulk_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Массовое обновление продуктов
+         * @description Обновляет до 50 продуктов за запрос. В каждом элементе укажите `id` и поля для изменения.
+         *     Пропущенные поля и явный `null` обрабатываются по тем же правилам, что в `PATCH /v1/products/{id}`.
+         *     Операция атомарная. Если хотя бы один элемент содержит ошибку или `id` повторяется, весь батч отклоняется.
+         *     Поле `errors` в ответе указывает на проблемные позиции запроса, если ошибку можно связать с конкретным элементом запроса.
+         */
+        post: operations["BulkUpdateProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/products/{id}": {
         parameters: {
             query?: never;
@@ -508,6 +531,55 @@ export interface paths {
          *     и не попадают в `Product.category_ids`, пока не будут разархивированы отдельно.
          */
         patch: operations["UpdateProduct"];
+        trace?: never;
+    };
+    "/v1/products/{product_id}/characteristics/{characteristic_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: components["schemas"]["ProductID"];
+                characteristic_id: components["schemas"]["CharacteristicID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получение настроек отображения характеристики продукта
+         * @description Возвращает режим отображения значений группирующей характеристики при выборе варианта на витрине:
+         *     выпадающий список, текстовые кнопки, цветовые образцы или изображения.
+         *     Для режима `IMAGE` также возвращает изображения, заданные вручную для отдельных значений.
+         */
+        get: operations["GetProductCharacteristicSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/characteristics/settings/bulk_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Массовое обновление настроек отображения характеристик продуктов
+         * @description Обновляет до 50 пар «продукт — характеристика» за запрос. Для каждой позиции изменяются только переданные
+         *     настройки отображения. Характеристика должна быть группирующей у указанного продукта.
+         *     Группировка и разделение карточек не меняются.
+         *     Каждую пару «продукт — характеристика» можно передать только один раз.
+         *     Операция атомарная: если хотя бы один элемент не удалось обновить, изменения не применяются.
+         */
+        post: operations["BulkUpdateProductCharacteristicSettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/products/cards/slugs/bulk_update": {
@@ -548,10 +620,10 @@ export interface paths {
         /**
          * Получение списка похожих карточек товара
          * @deprecated
-         * @description Deprecated. Используйте `GET /v1/similar-cards/{product_card_id}/cards`.
+         * @description Deprecated. Для явно выбранных карточек используйте `GET /v1/similar-cards/{product_card_id}/cards`.
          *
-         *     Возвращает список уникальных идентификаторов похожих карточек товара по идентификатору карточки товара.
-         *     Похожие карточки симметричны, то есть если карточка **A** является похожей для карточки **B**, то карточка **B** также является похожей для карточки **A**.
+         *     Возвращает уникальные идентификаторы карточек с опубликованными или скрытыми вариантами
+         *     в настроенной привязке похожих карточек. Исходная карточка в список не входит.
          */
         get: operations["GetSimilarProductCardIDs"];
         put?: never;
@@ -637,7 +709,7 @@ export interface paths {
         /**
          * Создание нового товара
          * @description Создает новый товар с указанными параметрами.
-         *     Добавьте товар в существующий продукт. Для этого в `product_id` укажите идентификатор продукта, который создали через POST /v1/products. Задайте категории на уровне продукта.
+         *     Добавьте товар в существующий продукт. Для этого в `product_id` укажите идентификатор продукта, который создали через `POST /v1/products`. Задайте категории на уровне продукта.
          */
         post: operations["CreateVariant"];
         delete?: never;
@@ -662,6 +734,29 @@ export interface paths {
          *     Каждый повторный запрос создает новые товары для успешно обработанных элементов.
          */
         post: operations["BulkCreateVariants"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/variants/bulk_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Массовое обновление товаров
+         * @description Обновляет до 50 товаров за запрос. В каждом элементе укажите `id` и поля для изменения.
+         *     Пропущенные поля и явный `null` обрабатываются по тем же правилам, что в `PATCH /v1/variants/{id}`.
+         *     Операция атомарная. Если хотя бы один элемент содержит ошибку или `id` повторяется, весь батч отклоняется.
+         *     Поле `errors` в ответе указывает на проблемные позиции запроса, если ошибку можно связать с конкретным элементом запроса.
+         */
+        post: operations["BulkUpdateVariants"];
         delete?: never;
         options?: never;
         head?: never;
@@ -779,6 +874,30 @@ export interface paths {
         get: operations["GetVariantExternalIDs"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/variants/external_ids/bulk_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Массовое обновление внешних идентификаторов товаров
+         * @description Обновляет внешние идентификаторы до 50 товаров. Для каждого товара меняются
+         *     только указанные системы. Строка устанавливает идентификатор, `null` снимает привязку.
+         *     Запрос атомарный: ошибка любой позиции отменяет изменения всей пачки.
+         *     Идентификатор, занятый другим товаром в той же системе, можно установить только
+         *     после успешного снятия прежней привязки отдельным запросом.
+         */
+        post: operations["BulkUpdateVariantExternalIDs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1107,12 +1226,46 @@ export interface paths {
         };
         /**
          * Получение ссылок на фиды каталога
-         * @description Возвращает ссылки на фиды каталога магазина — регулярные выгрузки товаров.
+         * @deprecated
+         * @description Возвращает ссылки на опубликованные фиды каталога магазина — общий фид
+         *     Яндекс Товаров (`YML_GOODS`), фид Яндекс Директа (`YML`) и фид RetailCRM (`ICML`).
+         *     В списке может быть не более одного фида каждого типа.
          *
-         *     Ссылка на фид постоянная — она не меняется при обновлении содержимого фида.
-         *     Получите ее один раз и периодически скачивайте по ней сам фид.
+         *     Для получения региональных фидов Яндекс Товаров используйте `GET /v2/store/feeds`.
+         *     Ссылка на фид не меняется при обновлении его содержимого.
          */
         get: operations["GetStoreFeeds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/store/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Получение ссылок на фиды каталога
+         * @description Возвращает ссылки на опубликованные фиды каталога магазина.
+         *     Если опубликованных фидов нет, список пуст.
+         *
+         *     Для Яндекс Товаров (`YML_GOODS`) магазин может публиковать общий фид и несколько
+         *     региональных. У общего фида массив `region_ids` пуст, у регионального он содержит
+         *     идентификаторы регионов. После перехода на региональные фиды общий фид исчезнет из списка.
+         *
+         *     Для Яндекс Директа (`YML`) и RetailCRM (`ICML`) магазин может публиковать по одному фиду
+         *     без привязки к регионам.
+         *
+         *     Ссылка на фид не меняется при обновлении его содержимого.
+         *     Чтобы узнать о новых фидах, периодически запрашивайте список повторно.
+         */
+        get: operations["GetStoreFeedsV2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1268,10 +1421,10 @@ export interface paths {
          *
          *     - При каждом запросе система запрашивает накладную у службы доставки — повторный запрос не использует ранее сгенерированный документ, а формирует новый.
          *
-         *     - Части заказов, для которых невозможно получить накладную (например, при самовывозе, если доставка еще не создана в службе или служба не предоставляет накладные), не включаются в массив `waybills`.
+         *     - Части заказов, для которых невозможно получить накладную (например, при самовывозе, если доставка еще не создана в службе, доставка отменена или служба не предоставляет накладные), не включаются в массив `waybills`.
          *       Такие части заказов отображаются в массиве `skipped` — с указанием причины, по которой накладная не была сформирована.
          *
-         *     - Ссылки на PDF‑файлы подписаны и имеют ограниченный срок действия. Дата истечения срока указана в поле `expires_at`.
+         *     - Ссылки на PDF‑файлы подписаны и имеют ограниченный срок действия. Дата и время истечения срока указаны в поле `expires_at`.
          *       Хранить ссылку не требуется — для получения актуальной ссылки выполните повторный запрос.
          */
         post: operations["GenerateOrderWaybills"];
@@ -1412,7 +1565,7 @@ export interface paths {
          *     * самовывоз;
          *     * собственная доставка магазина;
          *     * заказ еще не передан в службу доставки.
-         *     Они перечисляются в `skipped` c указыванием причины.
+         *     Они перечисляются в `skipped` с указанием причины.
          *
          *     Если служба доставки отказала по одной части заказа, остальные не затрагиваются. Проблемную часть переносят в `skipped` с причиной `GENERATION_FAILED`, ярлыки для других частей возвращают как обычно.
          *     Код `500` означает, что запрос не удалось обработать целиком.
@@ -1853,6 +2006,213 @@ export interface paths {
          *     Возвращает `409 Conflict`, если новый код уже используется в другой активной группе с пересекающимся периодом действия.
          */
         patch: operations["UpdatePromocodeGroupCode"];
+        trace?: never;
+    };
+    "/v1/pricing-strategies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Получение списка стратегий ценообразования
+         * @description Возвращает автостратегии индекса цен. По умолчанию архивные стратегии не возвращаются.
+         */
+        get: operations["GetPricingStrategies"];
+        put?: never;
+        /**
+         * Создание стратегии ценообразования
+         * @description Создаёт автостратегию на основе цен на выбранных маркетплейсах.
+         */
+        post: operations["CreatePricingStrategy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pricing-strategies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Идентификатор стратегии. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Получение стратегии ценообразования по ID
+         * @description Возвращает настройки и статус стратегии ценообразования.
+         */
+        get: operations["GetPricingStrategy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Обновление стратегии ценообразования
+         * @description Обновляет только переданные поля. Чтобы включить стратегию, передайте
+         *     `status: ACTIVE`, чтобы выключить — `status: INACTIVE`.
+         */
+        patch: operations["UpdatePricingStrategy"];
+        trace?: never;
+    };
+    "/v1/pricing-strategies/{id}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получение идентификаторов категорий для которых применяется стратегия
+         * @description Возвращает идентификаторы категорий, к которым применяется стратегия с указанным уникальным идентификатором.
+         */
+        get: operations["GetPricingStrategyCategoryIDs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pricing-strategies/{id}/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получение идентификаторов коллекций, к которым применяется стратегия.
+         * @description Возвращает идентификаторы коллекций, к которым применяется стратегия, по ее уникальному идентификатору.
+         *     Используется для скидок с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.
+         */
+        get: operations["GetPricingStrategyCollectionIDs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pricing-strategies/{id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Получение уникальных идентификаторов товаров стратегии
+         * @description Возвращает уникальные идентификаторы товаров стратегии по ее уникальному идентификатору.
+         */
+        get: operations["GetPricingStrategyVariantIDs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pricing-strategies/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Архивация стратегии
+         * @description Архивирует стратегию.
+         */
+        post: operations["ArchivePricingStrategy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pricing-strategies/{id}/unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Разархивация стратегии
+         * @description Разархивирует стратегию.
+         */
+        post: operations["UnarchivePricingStrategy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pricing-strategies/{id}/objects/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Добавление объектов в стратегию
+         * @description Добавляет варианты товаров, категории или коллекции в стратегию. Максимальное количество объектов — 500.
+         */
+        post: operations["AddPricingStrategyObjects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pricing-strategies/{id}/objects/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Удаление объектов из стратегии
+         * @description Удаляет варианты товаров, категории или коллекции из стратегии. Максимальное количество объектов — 500.
+         */
+        post: operations["RemovePricingStrategyObjects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/discounts": {
@@ -3232,7 +3592,7 @@ export interface paths {
         /**
          * Получение идентификаторов карточек выбранных дополнительных товаров
          * @description Возвращает идентификаторы карточек товаров, выбранных в качестве дополнительных.
-         *     Работает только для настроек с `binding_mode = SELECTED_CARDS`.
+         *     Возвращает непустой список только для настроек с `binding_mode = SELECTED_CARDS`.
          */
         get: operations["GetSimilarCardsCardIDs"];
         put?: never;
@@ -3255,7 +3615,7 @@ export interface paths {
         /**
          * Получение идентификаторов категорий дополнительных товаров
          * @description Возвращает идентификаторы категорий, заданных в настройках дополнительных товаров.
-         *     Работает только для настроек с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.
+         *     Возвращает непустой список только для настроек с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.
          */
         get: operations["GetSimilarCardsCategoryIDs"];
         put?: never;
@@ -3278,7 +3638,7 @@ export interface paths {
         /**
          * Получение идентификаторов коллекций дополнительных товаров
          * @description Возвращает идентификаторы коллекций, заданных в настройках дополнительных товаров.
-         *     Работает только для настроек с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.
+         *     Возвращает непустой список только для настроек с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.
          */
         get: operations["GetSimilarCardsCollectionIDs"];
         put?: never;
@@ -3375,7 +3735,7 @@ export interface paths {
         put?: never;
         /**
          * Закрытие алерта
-         * @description Помечает алерт решенным. Если вы повторно вызовите закрытый алерт, то также вернется ошибка `204`.
+         * @description Помечает алерт решенным. Повторный вызов для уже закрытого алерта также вернет `204`.
          *
          *     Вы не сможете вручную закрыть активные алерты с важностью `CRITICAL` — метод вернет ошибку `400`.
          */
@@ -3390,6 +3750,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BulkUpdateProductsRequest: {
+            items: components["schemas"]["BulkUpdateProductItem"][];
+        };
+        BulkUpdateProductItem: components["schemas"]["UpdateProductRequest"] & {
+            id: components["schemas"]["ProductID"];
+        };
+        BulkUpdateVariantsRequest: {
+            items: components["schemas"]["BulkUpdateVariantItem"][];
+        };
+        BulkUpdateVariantItem: components["schemas"]["UpdateVariantRequest"] & {
+            id: components["schemas"]["VariantID"];
+        };
+        BulkCatalogUpdateError: components["schemas"]["Error"] & {
+            errors?: components["schemas"]["BulkCatalogUpdateItemError"][];
+        };
+        BulkCatalogUpdateItemError: {
+            /** @description Индекс элемента в массиве `items` с нуля. */
+            index: number;
+            /**
+             * Format: uuid
+             * @description Идентификатор продукта или товара, если он указан и корректен.
+             */
+            id?: string;
+            /** @description Машиночитаемый код ошибки элемента. */
+            code: string;
+            /** @description Описание ошибки элемента. */
+            message: string;
+        };
         BulkCreateProductsRequest: {
             items: components["schemas"]["CreateProductRequest"][];
         };
@@ -3421,14 +3809,15 @@ export interface components {
         };
         /**
          * @description Ошибка массовой операции. В дополнение к обычной ошибке содержит список невалидных элементов батча.
-         *     Для каждого элемента передаются код и описание ошибки, а также идентификаторы товара, склада или карточки
-         *     в зависимости от операции.
+         *     Для каждого элемента передаются код и описание ошибки, а также идентификаторы сущностей в зависимости от операции.
          */
         BulkOperationError: components["schemas"]["Error"] & {
             errors?: components["schemas"]["BulkOperationItemError"][];
         };
-        /** @description Ошибка обработки одного элемента массовой операции. Для обновления slug передается product_card_id, для обновления цен и остатков — variant_id. */
+        /** @description Ошибка обработки одного элемента массовой операции. Для обновления slug передаётся product_card_id, для обновления цен и остатков — variant_id, для настроек отображения — product_id и characteristic_id. */
         BulkOperationItemError: {
+            product_id?: components["schemas"]["ProductID"];
+            characteristic_id?: components["schemas"]["CharacteristicID"];
             product_card_id?: components["schemas"]["ProductCardID"];
             variant_id?: components["schemas"]["VariantID"];
             warehouse_id?: components["schemas"]["WarehouseID"];
@@ -3445,6 +3834,12 @@ export interface components {
              *     - `DUPLICATE_SLUG` — ссылка передана более одного раза.
              *     - `INVALID_SLUG` — некорректная ссылка.
              *     - `SLUG_ALREADY_TAKEN` — ссылка занята другой карточкой.
+             *     - `CHARACTERISTIC_NOT_FOUND` — характеристика продукта не найдена.
+             *     - `CHARACTERISTIC_NOT_GROUPING` — характеристика не является группирующей для этого продукта.
+             *     - `FILE_NOT_FOUND` — файл изображения не найден.
+             *     - `INVALID_FILE_TYPE` — файл не является изображением.
+             *     - `INVALID_DISPLAY_TYPE` — некорректный режим отображения.
+             *     - `INVALID_DISPLAY_VALUE` — некорректное или повторяющееся значение характеристики.
              * @example VARIANT_NOT_FOUND
              */
             code: string;
@@ -3615,7 +4010,7 @@ export interface components {
             file_id?: string;
             /**
              * @description Заголовок страницы категории в поиске.
-             * @example Смартфоны - купить в интернет-магазине.
+             * @example Смартфоны - купить в интернет-магазине
              */
             seo_title?: string;
             /**
@@ -3665,7 +4060,7 @@ export interface components {
             file_id?: string | null;
             /**
              * @description Заголовок страницы категории в поиске.
-             * @example Смартфоны - купить в интернет-магазине.
+             * @example Смартфоны - купить в интернет-магазине
              */
             seo_title?: string;
             /**
@@ -3734,7 +4129,7 @@ export interface components {
         };
         /**
          * Format: uuid
-         * @description Идентификатор категории.
+         * @description Идентификатор характеристики.
          * @example 019b21d9-c5d9-777d-80bd-d67c664bc6d9
          */
         CharacteristicID: string;
@@ -4168,6 +4563,42 @@ export interface components {
              */
             splitting_characteristic_ids: components["schemas"]["CharacteristicID"][];
         };
+        ProductCharacteristicDisplaySettings: {
+            display_type: components["schemas"]["CharacteristicDisplayType"];
+            /** @description Только значения с изображениями, заданными вручную. Изображения вариантов не подставляются. */
+            display_values?: components["schemas"]["ProductCharacteristicDisplayValue"][];
+        };
+        BulkUpdateProductCharacteristicSettingsRequest: {
+            items: components["schemas"]["ProductCharacteristicDisplaySettingsUpdate"][];
+        };
+        ProductCharacteristicDisplaySettingsUpdate: {
+            product_id: components["schemas"]["ProductID"];
+            characteristic_id: components["schemas"]["CharacteristicID"];
+            display_type?: components["schemas"]["CharacteristicDisplayType"];
+            /** @description Обновляет только переданные значения. Значение без file_id сбрасывает ручное изображение. */
+            display_values?: components["schemas"]["ProductCharacteristicDisplayValue"][];
+        };
+        /**
+         * @description Режим отображения значений группирующей характеристики при выборе варианта товара на витрине:
+         *
+         *     - `SELECT` — выпадающий список с текстовыми значениями. Режим по умолчанию.
+         *     - `TEXT` — отдельная текстовая кнопка для каждого значения.
+         *     - `COLOR` — цветовой образец для каждого значения. Если цвет не задан, используется серый (`#C2C2C2`).
+         *     - `IMAGE` — миниатюра для каждого значения. Если задан `file_id`, используется выбранное изображение,
+         *       иначе — первое фото варианта.
+         * @enum {string}
+         */
+        CharacteristicDisplayType: "SELECT" | "TEXT" | "COLOR" | "IMAGE";
+        ProductCharacteristicDisplayValue: {
+            /** @description Значение характеристики. */
+            value: string;
+            /**
+             * @description Изображение для значения характеристики в режиме IMAGE. SVG не поддерживается.
+             *     Если поле не передано, используется первое фото варианта.
+             *     Если передано, используется выбранное изображение.
+             */
+            file_id?: components["schemas"]["FileID"];
+        };
         CreateProductRequest: {
             /**
              * @description Массив идентификаторов категорий, обязательно только одна категория.
@@ -4375,6 +4806,46 @@ export interface components {
              */
             external_id: string;
         };
+        BulkUpdateVariantExternalIDsRequest: {
+            /** @description Каждый товар может встречаться один раз. */
+            items: components["schemas"]["BulkUpdateVariantExternalIDsItem"][];
+        };
+        BulkUpdateVariantExternalIDsItem: {
+            variant_id: components["schemas"]["VariantID"];
+            /** @description Каждая система может встречаться один раз. */
+            external_ids: components["schemas"]["VariantExternalIDUpdate"][];
+        };
+        VariantExternalIDUpdate: {
+            system_type: components["schemas"]["ExternalSystemType"];
+            /** @description Новый идентификатор или `null` для снятия привязки. */
+            external_id: string | null;
+        };
+        BulkVariantExternalIDsResponse: {
+            items: components["schemas"]["BulkUpdateVariantExternalIDsResult"][];
+        };
+        BulkUpdateVariantExternalIDsError: components["schemas"]["Error"] & {
+            /** @description Результаты по позициям. Для ошибки формата или размера всей пачки поле отсутствует. */
+            items?: components["schemas"]["BulkUpdateVariantExternalIDsResult"][];
+        };
+        BulkUpdateVariantExternalIDsResult: {
+            /** @description Индекс позиции в запросе, начиная с нуля. */
+            index: number;
+            variant_id?: components["schemas"]["VariantID"];
+            status: components["schemas"]["BulkUpdateVariantExternalIDsStatus"];
+            errors?: components["schemas"]["VariantExternalIDUpdateError"][];
+        };
+        /**
+         * @description Результат позиции. `not_applied` означает, что пачка отклонена из-за другой позиции.
+         * @enum {string}
+         */
+        BulkUpdateVariantExternalIDsStatus: "applied" | "error" | "not_applied";
+        VariantExternalIDUpdateError: {
+            /** @description Система, для которой возникла ошибка, если её удалось определить. */
+            system_type?: string;
+            /** @enum {string} */
+            code: "VALIDATION_ERROR" | "VARIANT_NOT_FOUND" | "EXTERNAL_ID_CONFLICT";
+            message: string;
+        };
         /** @description Документ товара (инструкция, сертификат, паспорт). */
         VariantAttachment: {
             /**
@@ -4496,7 +4967,7 @@ export interface components {
             product_id: components["schemas"]["ProductID"];
             product_card_id: components["schemas"]["ProductCardID"];
             /**
-             * @description Относительная ссылка (товар на витрине).
+             * @description Относительная ссылка на товар на витрине.
              * @example /products/iphone-15-pro-100000?variant=100001
              */
             relative_link_url: string;
@@ -4531,7 +5002,7 @@ export interface components {
             seo_description: string;
             /**
              * @description НДС в процентах. Специальное значение -1 означает, что товар не облагается НДС.
-             * @example 20
+             * @example 22
              */
             vat: number;
             /**
@@ -4603,7 +5074,7 @@ export interface components {
             seo_description?: string;
             /**
              * @description НДС в процентах. Специальное значение -1 означает, что товар не облагается НДС
-             * @example 20
+             * @example 22
              */
             vat?: number;
             /**
@@ -4641,13 +5112,10 @@ export interface components {
             status?: components["schemas"]["VariantActiveStatus"];
             /** @description Характеристики товара. При обновлении заменяет все существующие значения. */
             characteristics?: components["schemas"]["VariantCharacteristic"][];
-            /**
-             * @description Изображения и видео. При обновлении все старые данные заменяются.
-             *     Чтобы добавить видео, сначала загрузите хотя бы одно изображение и включите его в тот же запрос — иначе система выдаст ошибку.
-             */
+            /** @description Остатки на складах. При обновлении заменяет все существующие значения. */
             stocks?: components["schemas"]["VariantStock"][];
             /**
-             * @description При обновлении все существующие значения заменяются.
+             * @description Изображения и видео. При обновлении все существующие значения заменяются.
              *     Чтобы добавить видео, передайте в том же списке изображения товара.
              *     Запрос только с видео завершится ошибкой:
              *     «Перед добавлением видео необходимо добавить хотя бы одно изображение».
@@ -4678,7 +5146,7 @@ export interface components {
             seo_description?: string;
             /**
              * @description НДС в процентах. Специальное значение -1 означает, что товар не облагается НДС.
-             * @example 20
+             * @example 22
              */
             vat?: number;
             /**
@@ -4757,6 +5225,21 @@ export interface components {
              */
             url: string;
         };
+        /** @description Список опубликованных фидов каталога. */
+        FeedCollectionV2: {
+            feeds: components["schemas"]["FeedV2"][];
+        };
+        FeedV2: components["schemas"]["Feed"] & {
+            /**
+             * @description Идентификаторы регионов из `GET /v1/geo/regions`, для которых опубликован фид.
+             *     Для общего фида `YML_GOODS`, а также для `YML` и `ICML` массив пуст.
+             * @example [
+             *       213,
+             *       2
+             *     ]
+             */
+            region_ids: number[];
+        };
         /**
          * @description Тип фида:
          *     - `ICML` — для RetailCRM;
@@ -4820,7 +5303,7 @@ export interface components {
          * @example 019b56d1-5ef0-7ed2-a155-7110d25ca5ce
          */
         OrderID: string;
-        /** @description Ссылка на оплату за каза. */
+        /** @description Ссылка на оплату заказа. */
         OrderPaymentLink: {
             /**
              * Format: uri
@@ -4884,13 +5367,14 @@ export interface components {
         /**
          * @description Причина, по которой накладная не сформирована:
          *     - `SELF_PICKUP` — самовывоз, отправления нет и накладная не нужна.
+         *     - `DELIVERY_CANCELLED` — доставка отменена.
          *     - `DELIVERY_NOT_CREATED` — доставка еще не создана в службе доставки, трек-номера нет.
          *     - `NO_WAREHOUSE` — у части заказа не указан склад отправления.
          *     - `SERVICE_NOT_SUPPORTED` — служба доставки не выдает накладные
          *       (собственная доставка магазина и часть служб).
          * @enum {string}
          */
-        SkippedOrderWaybillReason: "SELF_PICKUP" | "DELIVERY_NOT_CREATED" | "NO_WAREHOUSE" | "SERVICE_NOT_SUPPORTED";
+        SkippedOrderWaybillReason: "SELF_PICKUP" | "DELIVERY_CANCELLED" | "DELIVERY_NOT_CREATED" | "NO_WAREHOUSE" | "SERVICE_NOT_SUPPORTED";
         /** @description Ярлыки доставки по частям заказа. */
         OrderDeliveryLabelCollection: {
             /** @description Сформированные ярлыки доставки. */
@@ -4992,7 +5476,7 @@ export interface components {
         DeliveryLabelFormatCollection: {
             /**
              * @description Службы доставки в фиксированном порядке отображения, заданном платформой.
-             *     Порядок не алфавитный и меняется при добавлении новых служб — поиск службы выполняйте по полю `delivery_service`.
+             *     Порядок не алфавитный и может измениться при добавлении новых служб. Ищите службу по полю `delivery_service`.
              */
             services: components["schemas"]["DeliveryServiceLabelFormats"][];
         };
@@ -5186,14 +5670,14 @@ export interface components {
              * @deprecated
              * @description Устарело, используйте `delivery_service_type`.
              *
-             *     Возвращает то же значение, что и `delivery_service_type`, если поле заполнено.
+             *     Возвращает то же значение, что и `delivery_service_type`, если заполнено само устаревшее поле.
              */
             courier_delivery_service_type?: components["schemas"]["DeliveryServiceType"];
             /**
              * @deprecated
              * @description Устарело, используйте `delivery_service_type`.
              *
-             *     Возвращает то же значение, что и `delivery_service_type`, если поле заполнено.
+             *     Возвращает то же значение, что и `delivery_service_type`, если заполнено само устаревшее поле.
              */
             pickup_point_delivery_service_type?: components["schemas"]["DeliveryServiceType"];
             warehouse_id?: components["schemas"]["WarehouseID"];
@@ -5275,7 +5759,7 @@ export interface components {
             final_price: string;
             /**
              * @description НДС в процентах. Специальное значение -1 означает, что товар не облагается НДС.
-             * @example 20
+             * @example 22
              */
             vat: number;
             /**
@@ -5695,7 +6179,7 @@ export interface components {
             display_sequence: number;
         };
         /**
-         * @description Объекты привязываемые к компоненту набора.
+         * @description Объекты, привязываемые к компоненту набора.
          *     В одном запросе нужно передавать либо карточки, либо категории и коллекции.
          */
         BundleComponentObjects: {
@@ -5764,6 +6248,73 @@ export interface components {
             slug?: string;
             seo_title?: string;
             seo_description?: string;
+        };
+        /**
+         * @description Правило относительно цены на маркетплейсе:
+         *     - `ADD` — увеличить цену.
+         *     - `SUBTRACT` — уменьшить цену.
+         *     - `ALIGN` — установить такую же цену.
+         * @enum {string}
+         */
+        PricingStrategyEffectDirection: "ADD" | "SUBTRACT" | "ALIGN";
+        /**
+         * @description Маркетплейс, цена которого учитывается в стратегии.
+         * @enum {string}
+         */
+        PricingStrategySource: "ozon" | "wildberries";
+        /** @description Маркетплейсы, цены которых учитываются в стратегии. */
+        PricingStrategySources: components["schemas"]["PricingStrategySource"][];
+        /**
+         * @description Значение корректировки цены. Для `PERCENT` допустимо от 1 до 99 при `SUBTRACT`
+         *     и от 1 до 10000 при `ADD`. Для `VALUE` передайте положительное целое число рублей.
+         *     Для `ALIGN` передайте значение `"0"`.
+         */
+        PricingStrategyValue: components["schemas"]["DiscountValue"];
+        CreatePricingStrategyRequest: {
+            /** @description Название стратегии. */
+            title: string;
+            value: components["schemas"]["PricingStrategyValue"];
+            dates: components["schemas"]["DiscountDates"];
+            status: components["schemas"]["DiscountNotArchivedStatus"];
+            binding_mode: components["schemas"]["DiscountBindingModeForUpdate"];
+            effect_direction?: components["schemas"]["PricingStrategyEffectDirection"];
+            price_index_sources: components["schemas"]["PricingStrategySources"];
+        };
+        UpdatePricingStrategyRequest: {
+            /** @description Название стратегии. */
+            title?: string;
+            value?: components["schemas"]["PricingStrategyValue"];
+            dates?: components["schemas"]["DiscountDates"];
+            status?: components["schemas"]["DiscountNotArchivedStatus"];
+            binding_mode?: components["schemas"]["DiscountBindingModeForUpdate"];
+            effect_direction?: components["schemas"]["PricingStrategyEffectDirection"];
+            price_index_sources?: components["schemas"]["PricingStrategySources"];
+        };
+        PricingStrategy: {
+            /**
+             * Format: uuid
+             * @description Идентификатор стратегии.
+             */
+            id: string;
+            title: string;
+            value: components["schemas"]["PricingStrategyValue"];
+            dates: components["schemas"]["DiscountDatesResponse"];
+            status: components["schemas"]["DiscountStatus"];
+            binding_mode: components["schemas"]["DiscountBindingMode"];
+            effect_direction: components["schemas"]["PricingStrategyEffectDirection"];
+            price_index_sources: components["schemas"]["PricingStrategySource"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PricingStrategyCollection: {
+            strategies: components["schemas"]["PricingStrategy"][];
+            /**
+             * Format: uint64
+             * @description Общее количество подходящих стратегий.
+             */
+            total_count: number;
         };
         /**
          * @description Статус скидки:
@@ -6000,6 +6551,9 @@ export interface components {
             attachment?: components["schemas"]["BlogAttachment"];
             /** @description Статус новости. */
             status: components["schemas"]["BlogStatus"];
+            /** @description Версия новости. Увеличивается при каждом успешном изменении. */
+            revision: number;
+            rich_content?: components["schemas"]["BlogRichContent"];
         };
         CreateBlogRequest: {
             /** @description URL-идентификатор новости. */
@@ -6010,8 +6564,8 @@ export interface components {
             short_description?: string;
             /** @description Сгенерировать краткое описание автоматически. */
             is_short_description_auto_generated?: boolean;
-            /** @description Содержимое новости. */
-            content: string;
+            /** @description Содержимое legacy-новости. */
+            content?: string;
             blog_dates: components["schemas"]["BlogDates"];
             /** @description Теги новости. */
             tags: string[];
@@ -6031,6 +6585,12 @@ export interface components {
             attachment?: components["schemas"]["BlogAttachment"];
             /** @description Статус публикации новости. */
             status: components["schemas"]["BlogStatus"];
+            /**
+             * @deprecated
+             * @description Поле оставлено для совместимости и игнорируется при создании статьи.
+             */
+            expected_revision?: number;
+            rich_content?: components["schemas"]["NewBlogRichContent"];
         };
         UpdateBlogRequest: {
             /** @description URL-идентификатор новости. */
@@ -6041,7 +6601,7 @@ export interface components {
             short_description?: string;
             /** @description Сгенерировать краткое описание автоматически. */
             is_short_description_auto_generated?: boolean;
-            /** @description Содержимое новости. */
+            /** @description Содержимое legacy-новости. */
             content?: string;
             blog_dates?: components["schemas"]["BlogDates"];
             /** @description Теги новости. */
@@ -6062,6 +6622,85 @@ export interface components {
             attachment?: components["schemas"]["BlogAttachment"] | null;
             /** @description Статус публикации новости. */
             status?: components["schemas"]["BlogStatus"];
+            expected_revision?: number;
+            rich_content?: components["schemas"]["NewBlogRichContent"] | null;
+        };
+        /**
+         * @description Тип блока новости.
+         * @enum {string}
+         */
+        BlogRichContentBlockAlias: "image" | "video" | "text" | "text_and_image" | "table";
+        /**
+         * @description Горизонтальное выравнивание текста. Если не задано, витрина берёт выравнивание секции.
+         * @enum {string}
+         */
+        BlogRichContentAlignment: "left" | "center";
+        /**
+         * @description Сторона картинки в блоке «текст и картинка».
+         * @enum {string}
+         */
+        BlogRichContentImagePosition: "left" | "right";
+        BlogRichContentText: {
+            /** @description Текст блока в Markdown. */
+            markdown: string;
+            alignment?: components["schemas"]["BlogRichContentAlignment"];
+        };
+        BlogRichContentTable: {
+            /** @description Заголовок над таблицей. */
+            title?: string;
+            /** @description Первая строка является заголовком. */
+            has_header_row: boolean;
+            /** @description Прямоугольная матрица ячеек. Ячейки — обычный текст. */
+            rows: string[][];
+        };
+        NewBlogRichContentTextAndImage: {
+            markdown: string;
+            image_position: components["schemas"]["BlogRichContentImagePosition"];
+            image_id: components["schemas"]["FileID"];
+        };
+        /**
+         * @description Ровно одно поле соответствует `alias` блока.
+         *     Картинку предварительно загружают через `POST /v1/files`, видео — через `POST /v1/videos`.
+         */
+        NewBlogRichContentBlockDetails: {
+            image_id?: components["schemas"]["FileID"];
+            video_id?: components["schemas"]["VideoID"];
+            text?: components["schemas"]["BlogRichContentText"];
+            text_and_image?: components["schemas"]["NewBlogRichContentTextAndImage"];
+            table?: components["schemas"]["BlogRichContentTable"];
+        };
+        NewBlogRichContentBlock: {
+            /**
+             * Format: uuid
+             * @description Идентификатор блока. Задаёт клиент и сохраняет при редактировании.
+             */
+            id: string;
+            alias: components["schemas"]["BlogRichContentBlockAlias"];
+            details: components["schemas"]["NewBlogRichContentBlockDetails"];
+        };
+        NewBlogRichContent: {
+            blocks: components["schemas"]["NewBlogRichContentBlock"][];
+        };
+        BlogRichContentTextAndImage: {
+            markdown: string;
+            image_position: components["schemas"]["BlogRichContentImagePosition"];
+            image: components["schemas"]["File"];
+        };
+        BlogRichContentBlockDetails: {
+            image?: components["schemas"]["File"];
+            video?: components["schemas"]["Video"];
+            text?: components["schemas"]["BlogRichContentText"];
+            text_and_image?: components["schemas"]["BlogRichContentTextAndImage"];
+            table?: components["schemas"]["BlogRichContentTable"];
+        };
+        BlogRichContentBlock: {
+            /** Format: uuid */
+            id: string;
+            alias: components["schemas"]["BlogRichContentBlockAlias"];
+            details: components["schemas"]["BlogRichContentBlockDetails"];
+        };
+        BlogRichContent: {
+            blocks: components["schemas"]["BlogRichContentBlock"][];
         };
         BlogCollection: {
             blogs: components["schemas"]["Blog"][];
@@ -6236,7 +6875,7 @@ export interface components {
             purchased_date?: string;
             /**
              * @description Сообщение получателю.
-             * @example С днем рождения!
+             * @example С днём рождения!
              */
             message?: string;
         };
@@ -6959,6 +7598,13 @@ export interface components {
             show_in_pdp: boolean;
             /** @description Показывать ли промокод в предложениях корзины. Если поле не указано, значение не изменяется. */
             show_in_cart?: boolean;
+            /**
+             * @description Показывать ли промокод в предложениях на чекауте.
+             *     `true` — разрешает показ, `false` — отключает его.
+             *     Если поле не указано, сохраняется текущее значение.
+             * @example false
+             */
+            show_in_checkout?: boolean;
         };
         CreatePromocodeRequest: {
             /**
@@ -7372,6 +8018,13 @@ export interface components {
             show_in_pdp: boolean;
             /** @description Показывать ли промокод в предложениях корзины. Если поле не указано, используется значение show_in_pdp. */
             show_in_cart?: boolean;
+            /**
+             * @description Показывать ли промокоды группы в предложениях на чекауте.
+             *     `true` — разрешает показ, `false` — отключает его.
+             *     Если поле не указано, сохраняется текущее значение — в том числе при полном обновлении группы.
+             * @example false
+             */
+            show_in_checkout?: boolean;
         };
         /**
          * @description Объекты, привязываемые к группе промокодов:
@@ -7738,7 +8391,7 @@ export interface components {
             is_price_enabled: boolean;
             /**
              * @description НДС в процентах. Специальное значение -1 означает, что товар не облагается НДС.
-             * @example 20
+             * @example 22
              */
             vat: number;
             binding_mode: components["schemas"]["AddonBindingMode"];
@@ -7829,7 +8482,7 @@ export interface components {
             is_price_enabled: boolean;
             /**
              * @description НДС в процентах. Специальное значение -1 означает, что товар не облагается НДС.
-             * @example 20
+             * @example 22
              */
             vat?: number;
             binding_mode: components["schemas"]["AddonBindingMode"];
@@ -7864,7 +8517,7 @@ export interface components {
             is_price_enabled?: boolean;
             /**
              * @description НДС в процентах. Специальное значение -1 означает, что товар не облагается НДС.
-             * @example 20
+             * @example 22
              */
             vat?: number;
             binding_mode?: components["schemas"]["AddonBindingMode"];
@@ -8075,6 +8728,15 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description Сервис временно недоступен. */
+        ServiceUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description Результат каждой позиции в порядке элементов запроса, включая ошибки отдельных позиций. */
         BulkCatalogCreateResponse: {
             headers: {
@@ -8100,6 +8762,15 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Некорректный запрос или ошибка при обновлении позиций. Изменения не применены. */
+        BulkCatalogUpdateBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["BulkCatalogUpdateError"];
             };
         };
     };
@@ -8162,6 +8833,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateCategory: {
@@ -8206,6 +8886,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8264,6 +8953,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8333,6 +9031,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     ArchiveCategory: {
@@ -8385,6 +9092,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8448,6 +9164,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetCharacteristics: {
@@ -8499,6 +9224,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8566,6 +9300,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetCharacteristicById: {
@@ -8617,6 +9360,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8686,6 +9438,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     ArchiveCharacteristic: {
@@ -8735,6 +9496,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8798,6 +9568,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetCharacteristicGroups: {
@@ -8843,6 +9622,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8910,6 +9698,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetCharacteristicGroupById: {
@@ -8968,6 +9765,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteCharacteristicGroup: {
@@ -9017,6 +9823,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9095,6 +9910,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetCharacteristicColors: {
@@ -9142,6 +9966,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9209,6 +10042,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetFiles: {
@@ -9254,6 +10096,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9311,6 +10162,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9376,6 +10236,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetVideos: {
@@ -9423,6 +10292,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9480,6 +10358,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9547,6 +10434,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetVideoById: {
@@ -9598,6 +10494,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9657,6 +10562,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateProduct: {
@@ -9701,6 +10615,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9768,6 +10691,82 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    BulkUpdateProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateProductsRequest"];
+            };
+        };
+        responses: {
+            /** @description Все позиции успешно обновлены. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос или ошибка при обновлении позиций. Изменения не применены. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkCatalogUpdateError"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Доступ к операции запрещён. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetProductById: {
@@ -9819,6 +10818,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9888,6 +10896,150 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetProductCharacteristicSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: components["schemas"]["ProductID"];
+                characteristic_id: components["schemas"]["CharacteristicID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Настройки отображения характеристики. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCharacteristicDisplaySettings"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Характеристика не найдена у продукта. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    BulkUpdateProductCharacteristicSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateProductCharacteristicSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Настройки всех характеристик обновлены. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос или ошибки в элементах батча. В поле `errors` перечислены невалидные элементы, включая пары «продукт — характеристика», которые не найдены, и некорректные изображения. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationError"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Доступ к операции запрещён. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     BulkUpdateProductCardSlugs: {
@@ -9930,6 +11082,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10000,6 +11161,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     AddSimilarProductCards: {
@@ -10060,6 +11230,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteSimilarProductCards: {
@@ -10104,6 +11283,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10171,6 +11359,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateVariant: {
@@ -10224,6 +11421,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10291,6 +11497,82 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    BulkUpdateVariants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateVariantsRequest"];
+            };
+        };
+        responses: {
+            /** @description Все позиции успешно обновлены. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос или ошибка при обновлении позиций. Изменения не применены. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkCatalogUpdateError"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Доступ к операции запрещён. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetVariantById: {
@@ -10349,6 +11631,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteVariant: {
@@ -10398,6 +11689,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10467,6 +11767,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     ArchiveVariant: {
@@ -10514,6 +11823,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     UnarchiveVariant: {
@@ -10554,6 +11872,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10612,6 +11939,93 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    BulkUpdateVariantExternalIDs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateVariantExternalIDsRequest"];
+            };
+        };
+        responses: {
+            /** @description Все позиции обработаны. Результаты перечислены в порядке запроса. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkVariantExternalIDsResponse"];
+                };
+            };
+            /** @description Некорректный запрос или ошибка валидации позиции. Изменения не применены. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdateVariantExternalIDsError"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Доступ к операции запрещён. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внешний идентификатор занят или заявлен для нескольких товаров в одной системе. Изменения не применены. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdateVariantExternalIDsError"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10680,6 +12094,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteVariantExternalID: {
@@ -10730,6 +12153,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10788,6 +12220,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10866,6 +12307,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteVariantAttachment: {
@@ -10916,6 +12366,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10995,6 +12454,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     BulkUpdateStocks: {
@@ -11044,6 +12512,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     BulkUpdatePrices: {
@@ -11086,6 +12563,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11159,6 +12645,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateWarehouse: {
@@ -11203,6 +12698,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11261,6 +12765,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11330,6 +12843,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     ArchiveWarehouse: {
@@ -11379,6 +12901,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11442,6 +12973,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetCurrentUser: {
@@ -11473,6 +13013,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11518,6 +13067,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetStoreFeeds: {
@@ -11549,6 +13107,62 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetStoreFeedsV2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список фидов каталога. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedCollectionV2"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11627,6 +13241,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetCustomerById: {
@@ -11678,6 +13301,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11747,6 +13379,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetCustomerCart: {
@@ -11798,6 +13439,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11861,6 +13511,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11934,6 +13593,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GenerateOrderWaybills: {
@@ -11987,6 +13655,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12052,6 +13729,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetOrderAddons: {
@@ -12103,6 +13789,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12166,6 +13861,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CancelOrder: {
@@ -12215,6 +13919,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12278,6 +13991,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetOrderDeliveryLabels: {
@@ -12286,7 +14008,7 @@ export interface operations {
                 /**
                  * @description Идентификатор формата этикетки. Если значение не передано, служба доставки использует свой формат по умолчанию.
                  *
-                 *     Поддерживаемые форматы зависят от службы доставки. Список форматов получают запросом `GET /v1/delivery/label-formats`. Если служба работает в режиме mode: `EXPLICIT_FORMATS` и запрошенного формата нет в списке, часть заказа попадает в `skipped` с причиной `FORMAT_NOT_SUPPORTED`.
+                 *     Поддерживаемые форматы зависят от службы доставки. Список форматов получают запросом `GET /v1/delivery/label-formats`. Если служба работает в режиме `mode: EXPLICIT_FORMATS` и запрошенного формата нет в списке, часть заказа попадает в `skipped` с причиной `FORMAT_NOT_SUPPORTED`.
                  *
                  *     Службы в режиме `mode: PROVIDER_DEFAULT` не учитывают формат. Они печатают ярлык в своем стандартном формате.
                  *     Для таких частей в ответе поле `label_format` будет пустым.
@@ -12339,6 +14061,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12399,6 +14130,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12471,6 +14211,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetPromocodeById: {
@@ -12522,6 +14271,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12591,6 +14349,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetPromocodes: {
@@ -12645,6 +14412,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreatePromocode: {
@@ -12689,6 +14465,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12759,6 +14544,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetPromocodeCollectionIDs: {
@@ -12815,6 +14609,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12885,6 +14688,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     AddPromocodeObjects: {
@@ -12938,6 +14750,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13005,6 +14826,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetPromocodeGroups: {
@@ -13056,6 +14886,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13123,6 +14962,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetPromocodeGroupByID: {
@@ -13175,6 +15023,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13254,6 +15111,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeletePromocodeGroup: {
@@ -13304,6 +15170,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13372,6 +15247,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     RemovePromocodeGroupObjects: {
@@ -13426,6 +15310,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13496,6 +15389,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13575,6 +15477,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeletePromocodeGroupCode: {
@@ -13627,6 +15538,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13708,6 +15628,771 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetPricingStrategies: {
+        parameters: {
+            query?: {
+                /** @description Номер страницы. */
+                page?: number;
+                /** @description Количество стратегий на странице. */
+                per_page?: number;
+                /** @description Статусы стратегий. Если не переданы, возвращаются активные и неактивные стратегии. */
+                status?: components["schemas"]["DiscountStatus"][];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Список стратегий ценообразования. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingStrategyCollection"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    CreatePricingStrategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePricingStrategyRequest"];
+            };
+        };
+        responses: {
+            /** @description Стратегия создана. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingStrategy"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetPricingStrategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Идентификатор стратегии. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Стратегия ценообразования. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingStrategy"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    UpdatePricingStrategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Идентификатор стратегии. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePricingStrategyRequest"];
+            };
+        };
+        responses: {
+            /** @description Стратегия обновлена. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingStrategy"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetPricingStrategyCategoryIDs: {
+        parameters: {
+            query?: {
+                /** @description Номер страницы. */
+                page?: number;
+                /** @description Количество элементов на странице. */
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ID категорий стратегии. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryIDCollection"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetPricingStrategyCollectionIDs: {
+        parameters: {
+            query?: {
+                /** @description Номер страницы. */
+                page?: number;
+                /** @description Количество элементов на странице. */
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ID коллекций стратегии. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionIDCollection"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    GetPricingStrategyVariantIDs: {
+        parameters: {
+            query?: {
+                /** @description Номер страницы. */
+                page?: number;
+                /** @description Количество элементов на странице. */
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ID товаров стратегии. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantIDCollection"];
+                };
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ArchivePricingStrategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Стратегия успешно архивирована. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    UnarchivePricingStrategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Стратегия успешно разархивирована. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    AddPricingStrategyObjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountObjects"];
+            };
+        };
+        responses: {
+            /** @description Объекты успешно добавлены. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    RemovePricingStrategyObjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["schemas"]["DiscountID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountObjects"];
+            };
+        };
+        responses: {
+            /** @description Объекты успешно удалены. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Ресурс не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetDiscounts: {
@@ -13762,6 +16447,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateDiscount: {
@@ -13806,6 +16500,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13871,6 +16574,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     UpdateDiscount: {
@@ -13926,6 +16638,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13996,6 +16717,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetDiscountCollectionIDs: {
@@ -14052,6 +16782,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14122,6 +16861,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     ArchiveDiscount: {
@@ -14178,6 +16926,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     UnarchiveDiscount: {
@@ -14227,6 +16984,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14294,6 +17060,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     RemoveDiscountObjects: {
@@ -14347,6 +17122,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14408,6 +17192,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateBundle: {
@@ -14452,6 +17245,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14510,6 +17312,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14579,6 +17390,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     ArchiveBundle: {
@@ -14626,6 +17446,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     UnarchiveBundle: {
@@ -14666,6 +17495,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14735,6 +17573,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetBundleComponentCategoryIDs: {
@@ -14790,6 +17637,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14859,6 +17715,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     AddBundleComponentObjects: {
@@ -14913,6 +17778,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14981,6 +17855,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetGifts: {
@@ -15035,6 +17918,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateGift: {
@@ -15079,6 +17971,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15144,6 +18045,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteGift: {
@@ -15193,6 +18103,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15255,6 +18174,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15325,6 +18253,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     AddGiftVariants: {
@@ -15378,6 +18315,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15445,6 +18391,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetGiftCards: {
@@ -15496,6 +18451,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15561,6 +18525,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetContextCollections: {
@@ -15613,6 +18586,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateContextCollection: {
@@ -15657,6 +18639,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15722,6 +18713,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteContextCollection: {
@@ -15771,6 +18771,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15840,6 +18849,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetCollectionById: {
@@ -15898,6 +18916,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteCollectionById: {
@@ -15947,6 +18974,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16016,6 +19052,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     AddCardsToCollection: {
@@ -16076,6 +19121,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     RemoveCardsFromCollection: {
@@ -16129,6 +19183,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16197,6 +19260,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     MoveCollectionCards: {
@@ -16250,6 +19322,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16313,6 +19394,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateCollection: {
@@ -16357,6 +19447,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16427,6 +19526,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetRedirects: {
@@ -16478,6 +19586,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16545,6 +19662,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetRedirectById: {
@@ -16603,6 +19729,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteRedirectById: {
@@ -16652,6 +19787,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16730,6 +19874,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetBlogById: {
@@ -16781,6 +19934,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16844,6 +20006,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     UpdateBlog: {
@@ -16897,8 +20068,26 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Конфликт данных. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16953,6 +20142,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17020,6 +20218,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetWebhooks: {
@@ -17060,6 +20267,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17111,6 +20327,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17180,6 +20405,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetWebhookById: {
@@ -17238,6 +20472,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteWebhook: {
@@ -17287,6 +20530,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17356,6 +20608,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetBadgeById: {
@@ -17414,6 +20675,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteBadgeById: {
@@ -17463,6 +20733,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17532,6 +20811,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetBadges: {
@@ -17584,6 +20872,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateBadge: {
@@ -17628,6 +20925,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17698,6 +21004,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetBadgeCategoryIDs: {
@@ -17754,6 +21069,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17824,6 +21148,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     AddBadgeObjects: {
@@ -17877,6 +21210,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17944,6 +21286,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetRegions: {
@@ -17984,6 +21335,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18034,6 +21394,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18093,6 +21462,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     CreateAddon: {
@@ -18137,6 +21515,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18202,6 +21589,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteAddon: {
@@ -18251,6 +21647,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18313,6 +21718,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18383,6 +21797,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetAddonCategoryIDs: {
@@ -18439,6 +21862,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18509,6 +21941,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     AddAddonObjects: {
@@ -18562,6 +22003,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18629,6 +22079,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetSimilarCardsById: {
@@ -18680,6 +22139,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18742,6 +22210,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18820,6 +22297,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     DeleteSimilarCards: {
@@ -18869,6 +22355,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18939,6 +22434,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetSimilarCardsCategoryIDs: {
@@ -18995,6 +22499,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19065,6 +22578,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     AddSimilarCardsObjects: {
@@ -19118,6 +22640,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19185,6 +22716,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description Сервис временно недоступен. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     GetAlerts: {
@@ -19232,6 +22772,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19289,6 +22838,15 @@ export interface operations {
             };
             /** @description Внутренняя ошибка сервера. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Сервис временно недоступен. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

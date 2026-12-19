@@ -397,3 +397,96 @@ test("list_variant_links fails instead of guessing when the store has no b2c_url
   assert.equal((res as { isError?: boolean }).isError, true);
   assert.equal(JSON.parse(resultText(res)).code, "STORE_URL_UNAVAILABLE");
 });
+
+const V1 = "019b21d9-c5d9-777d-80bd-d67c664bc6a1";
+const V2 = "019b21d9-c5d9-777d-80bd-d67c664bc6a2";
+
+test("bulk_update_variants POSTs a plain JSON batch to /v1/variants/bulk_update", async () => {
+  const { calls, mcp } = await setup({});
+  const items = [{ id: V1, name: "A" }, { id: V2, sort_weight: 10 }];
+  await mcp.callTool({ name: "bulk_update_variants", arguments: { items } });
+  assert.equal(new URL(calls[0]!.url).pathname, "/v1/variants/bulk_update");
+  assert.equal(new Headers(calls[0]!.init?.headers).get("content-type"), "application/json");
+  assert.deepEqual(JSON.parse(String(calls[0]!.init?.body)), { items });
+});
+
+test("bulk_update_variants rejects a repeated id before the network call", async () => {
+  const { calls, mcp } = await setup({});
+  const res = await mcp.callTool({
+    name: "bulk_update_variants",
+    arguments: { items: [{ id: V1, name: "A" }, { id: V1, name: "B" }] },
+  });
+  assert.equal(JSON.parse(resultText(res)).code, "DUPLICATE_VARIANT_ID");
+  assert.equal(calls.length, 0);
+});
+
+test("bulk_create_variants POSTs to /v1/variants/bulk_create", async () => {
+  const { calls, mcp } = await setup({ items: [{ id: V1 }] });
+  await mcp.callTool({
+    name: "bulk_create_variants",
+    arguments: { items: [{ product_id: V2, name: "A", pricing: { price: "10" } }] },
+  });
+  assert.equal(new URL(calls[0]!.url).pathname, "/v1/variants/bulk_create");
+});
+
+test("get_variant_external_ids reads /v1/variants/{id}/external_ids", async () => {
+  const { calls, mcp } = await setup({ external_ids: [] });
+  await mcp.callTool({ name: "get_variant_external_ids", arguments: { id: V1 } });
+  assert.equal(new URL(calls[0]!.url).pathname, `/v1/variants/${V1}/external_ids`);
+});
+
+test("bulk_update_variant_external_ids keeps null (unlink) in the body", async () => {
+  const { calls, mcp } = await setup({ items: [{ index: 0, variant_id: V1, status: "applied" }] });
+  const items = [
+    {
+      variant_id: V1,
+      external_ids: [
+        { system_type: "1C", external_id: "00-123" },
+        { system_type: "moysklad", external_id: null },
+      ],
+    },
+  ];
+  await mcp.callTool({ name: "bulk_update_variant_external_ids", arguments: { items } });
+  assert.equal(new URL(calls[0]!.url).pathname, "/v1/variants/external_ids/bulk_update");
+  assert.deepEqual(JSON.parse(String(calls[0]!.init?.body)), { items });
+});
+
+test("bulk_update_variant_external_ids rejects a system repeated for one variant", async () => {
+  const { calls, mcp } = await setup({});
+  const res = await mcp.callTool({
+    name: "bulk_update_variant_external_ids",
+    arguments: {
+      items: [
+        {
+          variant_id: V1,
+          external_ids: [
+            { system_type: "1C", external_id: "a" },
+            { system_type: "1C", external_id: "b" },
+          ],
+        },
+      ],
+    },
+  });
+  assert.equal(JSON.parse(resultText(res)).code, "DUPLICATE_SYSTEM_TYPE");
+  assert.equal(calls.length, 0);
+});
+
+test("bulk_update_variant_external_ids surfaces per-position results of a 409", async () => {
+  const items = [
+    { index: 0, variant_id: V1, status: "error", errors: [{ system_type: "1C", code: "EXTERNAL_ID_CONFLICT", message: "taken" }] },
+    { index: 1, variant_id: V2, status: "not_applied" },
+  ];
+  const { mcp } = await setup({ code: "CONFLICT", message: "conflict", items }, 409);
+  const res = await mcp.callTool({
+    name: "bulk_update_variant_external_ids",
+    arguments: {
+      items: [
+        { variant_id: V1, external_ids: [{ system_type: "1C", external_id: "a" }] },
+        { variant_id: V2, external_ids: [{ system_type: "1C", external_id: "b" }] },
+      ],
+    },
+  });
+  const payload = JSON.parse(resultText(res));
+  assert.equal(payload.status, 409);
+  assert.deepEqual(payload.items, items);
+});

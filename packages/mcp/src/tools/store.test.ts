@@ -98,8 +98,8 @@ test("get_store maps a KIT API error to isError result without throwing", async 
   assert.equal(body.traceId, "tr1");
 });
 
-test("get_store_feeds hits /v1/store/feeds and returns the payload", async () => {
-  const payload = { feeds: [{ type: "ICML", url: "https://example.com/feed.xml" }] };
+test("get_store_feeds hits /v2/store/feeds (regional feeds) and returns the payload", async () => {
+  const payload = { feeds: [{ type: "YML_GOODS", url: "https://example.com/feed.xml", region_ids: [213] }] };
   const { calls, mcpClient } = await setup(payload);
   const res = (await mcpClient.callTool({ name: "get_store_feeds", arguments: {} })) as {
     isError?: boolean;
@@ -107,5 +107,5 @@ test("get_store_feeds hits /v1/store/feeds and returns the payload", async () =>
   };
   assert.ok(!res.isError);
   assert.deepEqual(JSON.parse(res.content[0]!.text), payload);
-  assert.ok(calls[0]!.url.endsWith("/v1/store/feeds"));
+  assert.ok(calls[0]!.url.endsWith("/v2/store/feeds"));
 });
