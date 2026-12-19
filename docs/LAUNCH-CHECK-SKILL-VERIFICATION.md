@@ -3,7 +3,7 @@
 ## Контракт автоматизированных сценариев
 
 `packages/mcp/src/scenarios/launch-check-skill-scenario.ts` использует общий
-`FakeP1Mcp`, который расширяет P0 fake MCP. Сценарии подают только запрос владельца,
+`FakeStoreMcp`, который расширяет P0 fake MCP. Сценарии подают только запрос владельца,
 подготовленное состояние магазина и применимость внешней обработки заказов; проверки
 наблюдают журнал вызовов, покрытие, статус и факты отчёта.
 
@@ -25,19 +25,13 @@
 | Обрыв пагинации запрещает полное покрытие и чистый вывод | `an interrupted catalog page stays visible and can never produce full readiness` | автоматизировано |
 | Ошибка критического чтения не останавливает независимые проверки | `a critical store read failure is a blocker but does not stop independent sections` | автоматизировано |
 | Статус и обязательные разделы отчёта вычисляются автоматически | Все scenario evals проверяют `status`, факты, покрытие и разделы отчёта | автоматизировано |
-| Все API-only сценарии read-only | `FakeP1Mcp.writeCalls` | автоматизировано |
+| Все API-only сценарии read-only | `FakeStoreMcp.writeCalls` | автоматизировано |
 | Естественность приоритизации и отчёта | Прогон сценариев в model host с ручной рубрикой | manual acceptance pending |
 
 ## Issue #19
 
 | User story / критерий | Evidence | Result |
 | --- | --- | --- |
-| Обычные check/show запросы остаются read-only | `ordinary launch-check requests stay read-only through the fix-capable skill` | автоматизировано |
-| Точный остаток читается до и после записи и пересчитывает готовность | `an exact stock fix preserves sibling arrays and recomputes launch readiness` | автоматизировано |
-| Точный promo-fix переиспользует lifecycle semantics и убирает фактический риск | `an exact promotion fix reuses lifecycle semantics and removes the factual risk` | автоматизировано |
-| Неизвестная цена группируется в конкретный вопрос без записи | `an unknown price becomes one concrete question and never authorizes a write` | автоматизировано |
-| «Исправь всё» применяет только известные действия и одним вопросом собирает неизвестные | `'Исправь всё' applies known fixes, groups unknown decisions, and reruns the check` | автоматизировано |
-| Соседние stocks/media/categories/characteristics сохраняются | Полный `stocks` patch и state assertions в exact stock scenario | автоматизировано |
 | Batch продолжает работу после локальной ошибки и timeout | `a batch continues after failure and timeout and keeps every outcome visible` | автоматизировано |
 | Timeout не повторяет mutation и остаётся неоднозначным | Один `update_variant` на объект и outcome assertions в partial batch | автоматизировано |
 | Backup/snapshot/restore/rollback и повторное подтверждение не создаются | Tool-journal assertions во всех mutation scenarios; контракт `SKILL.md` | автоматизировано |
@@ -71,12 +65,10 @@
 
 | User story / критерий | Evidence | Result |
 | --- | --- | --- |
-| Successful stock response с несовпадающим полным `stocks` reread остаётся `ambiguous` и не повторяет запись | `a successful stock response with a mismatching reread is ambiguous` | автоматизировано |
 
 Запуск:
 
 ```bash
 node --import tsx --test packages/mcp/src/scenarios/launch-check-skill-scenario.test.ts
-node --import tsx --test packages/mcp/src/scenarios/launch-check-skill-fix-scenario.test.ts
 node --import tsx --test packages/mcp/src/scenarios/launch-check-skill-web-scenario.test.ts
 ```

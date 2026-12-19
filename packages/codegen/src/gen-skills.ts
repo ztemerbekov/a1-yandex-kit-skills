@@ -542,7 +542,9 @@ through the API you list and inspect them, confirm or cancel them, close out the
 (\`POST /v1/orders/{id}/delivery/complete\` — for pickup and the store's own delivery when
 delivery automation is off), write «Честный знак» marking codes onto order items
 (\`POST /v1/orders/{id}/marking-codes\` — one code per item, null removes a code), and read
-the attached additional services (addons), customer records and gift cards. A customer record also carries the marketing-consent pair
+the attached additional services (addons), customer records and gift cards. An order has no read/unread flag, so «непросмотренные
+заказы» cannot be found through the API, and \`CancelOrder\` takes only the order ID: KIT
+stores no cancellation reason. A customer record also carries the marketing-consent pair
 \`agreement_for_promo\` + \`agreement_at\` — read it before adding anyone to a mailing list
 and mirror it into your CRM — and, since the 2026-10-02 release, \`birth_date\`: read-only
 (\`UpdateCustomer\` has no such field), present only when the buyer entered it, and personal

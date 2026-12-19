@@ -25,8 +25,6 @@ First read the repo contract: ../../CLAUDE.md.
   discovered same-origin page (up to three checked) for `AVAILABLE`. Page
   candidates come from published variants' `relative_link_url` first and from
   adapter-discovered root links second; both obey the same-origin rule.
-- Fix reruns retain already collected web and checkout evidence; fixes route
-  through `a1-yandex-kit-catalog` and promo-launcher semantics.
 - `metadata.version` is bumped by hand (see CLAUDE.md «Version sync»).
 
 ## How to verify an edit

@@ -3,16 +3,14 @@ import { test } from "node:test";
 
 import { FakeLaunchWebAdapter, runLaunchCheckScenario } from "./launch-check-skill-scenario.js";
 import {
-  FakeP1Mcp,
-  type PromoCategory,
-  type PromoStore,
-  type PromoWarehouse,
-} from "./promo-launcher-skill-scenario.js";
-import type {
-  OperatorOrder,
-  OperatorProduct,
-  OperatorVariant,
-} from "./operator-skill-scenario.js";
+  FakeStoreMcp,
+  type FakeOrder,
+  type FakeProduct,
+  type FakeVariant,
+  type FakeCategory,
+  type FakeStore,
+  type FakeWarehouse,
+} from "./skill-fake-store.js";
 
 const NOW = new Date("2026-07-30T09:00:00Z");
 const CATEGORY_ID = "00000000-0000-4000-8000-000000000001";
@@ -22,23 +20,23 @@ const VARIANT_ID = "00000000-0000-4000-8000-000000000004";
 const STOREFRONT_URL = "https://ready-store.example";
 const PRODUCT_PAGE_URL = `${STOREFRONT_URL}/products/ready-1`;
 
-function store(): PromoStore {
+function store(): FakeStore {
   return { id: "store-1", slug: "ready-store", b2c_url: STOREFRONT_URL };
 }
 
-function category(): PromoCategory {
+function category(): FakeCategory {
   return { id: CATEGORY_ID, title: "Категория", status: "ACTIVE" };
 }
 
-function warehouse(): PromoWarehouse {
+function warehouse(): FakeWarehouse {
   return { id: WAREHOUSE_ID, title: "Склад", status: "ACTIVE" };
 }
 
-function product(): OperatorProduct {
+function product(): FakeProduct {
   return { id: PRODUCT_ID, category_ids: [CATEGORY_ID] };
 }
 
-function variant(): OperatorVariant {
+function variant(): FakeVariant {
   return {
     id: VARIANT_ID,
     sku: "READY-1",
@@ -51,7 +49,7 @@ function variant(): OperatorVariant {
   };
 }
 
-function order(overrides: Partial<OperatorOrder> = {}): OperatorOrder {
+function order(overrides: Partial<FakeOrder> = {}): FakeOrder {
   return {
     id: "order-1",
     order_number: 1001,
@@ -77,8 +75,8 @@ function order(overrides: Partial<OperatorOrder> = {}): OperatorOrder {
   };
 }
 
-function mcpWith(orders: OperatorOrder[] = []): FakeP1Mcp {
-  return new FakeP1Mcp({
+function mcpWith(orders: FakeOrder[] = []): FakeStoreMcp {
+  return new FakeStoreMcp({
     store: store(),
     products: [product()],
     variants: [variant()],
@@ -264,8 +262,8 @@ const VARIANT_PAGE_PATH = "/products/ready-1-100000?variant=100001";
 const VARIANT_PAGE_URL = `${STOREFRONT_URL}${VARIANT_PAGE_PATH}`;
 
 /** A store whose published variant carries the storefront path the API now returns. */
-function mcpWithVariantLink(relativeLinkUrl: string): FakeP1Mcp {
-  return new FakeP1Mcp({
+function mcpWithVariantLink(relativeLinkUrl: string): FakeStoreMcp {
+  return new FakeStoreMcp({
     store: store(),
     products: [product()],
     variants: [{ ...variant(), relative_link_url: relativeLinkUrl }],

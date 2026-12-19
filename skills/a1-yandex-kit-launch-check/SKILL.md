@@ -1,6 +1,6 @@
 ---
 name: a1-yandex-kit-launch-check
-description: "Use for a Yandex KIT store launch-readiness review: «Можно запускать?», «Проверь готовность», «Что мешает открытию?», «Можно вести покупателей?». Model-invoked; the default workflow is fully read-only and distinguishes proven blockers, risks and unverified checkout links."
+description: "Use for a Yandex KIT store launch-readiness review: «Можно запускать?», «Проверь готовность», «Что мешает открытию?», «Можно вести покупателей?». Model-invoked; the workflow is fully read-only and distinguishes proven blockers, risks and unverified checkout links."
 metadata:
   author: Zinnur Temerbekov
   version: "1.16.0"
@@ -30,9 +30,7 @@ unsuccessful or partial results. Also omit it when the user asks for only the re
 text, code, file, or another artifact, or explicitly forbids additional text.
 
 Check the minimum Critical Chain of Jobs for a first sale without claiming that an API
-snapshot proves checkout. This scenario skill orchestrates `a1-yandex-kit-operator`,
-`a1-yandex-kit-promo-launcher` and the domain skills.
-Use those skills for exact API contracts and deeper diagnosis.
+snapshot proves checkout. Use the domain skills for exact API contracts and deeper diagnosis.
 
 Requires the `a1-yandex-kit` MCP server and Node.js 20 or newer.
 
@@ -144,26 +142,9 @@ delivery settings; keep that limitation visible even when checkout evidence is
 sufficient. Show separate sections for automatic API checks, the web check, checkout
 evidence and remaining unknowns.
 
-## Exact fixes after a check
+## Fixes
 
-The default launch check remains read-only. A finding, recommendation or «покажи»
-request never authorizes a mutation. For an explicit fix command, route the exact
-object to the existing mechanism:
-
-- `a1-yandex-kit-catalog` for an exact price, stock, media, category or characteristic
-  change;
-- promo-launcher lifecycle semantics for an exact discount, promocode or gift change.
-
-When changing one array element, send the complete preserved array. Never invent a
-missing price, quantity, category,
-characteristic, image, promotion term or webhook requirement.
-
-«Исправь всё» means only: apply findings whose correct action and value are already
-unambiguous in the retained report or owner-provided source. Group every unknown
-decision into one concrete question and perform no write for those fields. Continue
-independent known items after a local failure and separate successful and failed IDs.
-
-After all attempted fixes, rerun the affected reads and the full launch check. Payment,
-delivery, storefront and checkout gaps remain under «Не проверено» until factual
-evidence exists. Retain and pass any already collected web and checkout evidence into
-that rerun; a catalog or promotion fix must not erase it.
+This skill is read-only. A finding or recommendation never authorizes a mutation. For a
+fix, use the domain skill that owns the object: `a1-yandex-kit-catalog` for prices, stock,
+media, categories and characteristics; `a1-yandex-kit-promotions` for discounts,
+promocodes and gifts.
