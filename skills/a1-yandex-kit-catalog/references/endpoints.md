@@ -2,7 +2,7 @@
 
 # A1 Yandex KIT — Catalog — endpoints
 
-## Endpoints (83 operations)
+## Endpoints (88 operations)
 
 ### Товары
 
@@ -11,8 +11,11 @@
 | GET | `/v1/products` | `GetProducts` | Получение списка продуктов |
 | POST | `/v1/products` | `CreateProduct` | Создание нового продукта |
 | POST | `/v1/products/bulk_create` | `BulkCreateProducts` | Массовое создание продуктов |
+| POST | `/v1/products/bulk_update` | `BulkUpdateProducts` | Массовое обновление продуктов |
 | GET | `/v1/products/{id}` | `GetProductById` | Получение продукта по ID |
 | PATCH | `/v1/products/{id}` | `UpdateProduct` | Обновление продукта |
+| GET | `/v1/products/{product_id}/characteristics/{characteristic_id}/settings` | `GetProductCharacteristicSettings` | Получение настроек отображения характеристики продукта |
+| POST | `/v1/products/characteristics/settings/bulk_update` | `BulkUpdateProductCharacteristicSettings` | Массовое обновление настроек отображения характеристик продуктов |
 | POST | `/v1/products/cards/slugs/bulk_update` | `BulkUpdateProductCardSlugs` | Массовое изменение URL карточек товаров |
 | GET | `/v1/products/cards/{product_card_id}/similar` | `GetSimilarProductCardIDs` | Получение списка похожих карточек товара |
 | POST | `/v1/products/cards/{product_card_id}/similar/add` | `AddSimilarProductCards` | Добавление похожих карточек товара |
@@ -20,12 +23,14 @@
 | GET | `/v1/variants` | `GetVariants` | Получение списка товаров |
 | POST | `/v1/variants` | `CreateVariant` | Создание нового товара |
 | POST | `/v1/variants/bulk_create` | `BulkCreateVariants` | Массовое создание товаров |
+| POST | `/v1/variants/bulk_update` | `BulkUpdateVariants` | Массовое обновление товаров |
 | GET | `/v1/variants/{id}` | `GetVariantById` | Получение товара по ID |
 | PATCH | `/v1/variants/{id}` | `UpdateVariant` | Обновление товара |
 | DELETE | `/v1/variants/{id}` | `DeleteVariant` | Безвозвратное удаление архивного товара |
 | POST | `/v1/variants/{id}/archive` | `ArchiveVariant` | Архивирование товара |
 | POST | `/v1/variants/{id}/unarchive` | `UnarchiveVariant` | Восстановление товара из архива |
 | GET | `/v1/variants/{id}/external_ids` | `GetVariantExternalIDs` | Получение внешних идентификаторов товара |
+| POST | `/v1/variants/external_ids/bulk_update` | `BulkUpdateVariantExternalIDs` | Массовое обновление внешних идентификаторов товаров |
 | PUT | `/v1/variants/{id}/external_ids/{system_type}` | `SetVariantExternalID` | Установка внешнего идентификатора |
 | DELETE | `/v1/variants/{id}/external_ids/{system_type}` | `DeleteVariantExternalID` | Удаление внешнего идентификатора |
 | GET | `/v1/variants/{id}/attachments` | `GetVariantAttachments` | Получение документов товара |

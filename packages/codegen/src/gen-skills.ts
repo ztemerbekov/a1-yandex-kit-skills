@@ -34,7 +34,7 @@ const OUT_DIR = fileURLToPath(new URL("../../../skills/", import.meta.url));
 const ICON_LARGE_PATH = fileURLToPath(new URL("../assets/icon-large.svg", import.meta.url));
 const ICON_SMALL_PATH = fileURLToPath(new URL("../assets/icon-small.svg", import.meta.url));
 
-const SKILL_VERSION = "1.15.0";
+const SKILL_VERSION = "1.16.0";
 const SKILL_AUTHOR = "Aleksandr Kovalko";
 const MERGE_PATCH_OPS = [
   "UpdateCategory",
@@ -96,8 +96,8 @@ function parseToolsMd(): Map<string, { name: string; description: string }[]> {
 
 const toolSections = parseToolsMd();
 const toolCount = [...toolSections.values()].reduce((sum, tools) => sum + tools.length, 0);
-if (toolCount !== 103) {
-  throw new Error(`Expected 103 MCP tools in docs/TOOLS.md, found ${toolCount} — update gen-skills.ts`);
+if (toolCount !== 118) {
+  throw new Error(`Expected 118 MCP tools in docs/TOOLS.md, found ${toolCount} — update gen-skills.ts`);
 }
 
 // ---------------------------------------------------------------------------
@@ -187,11 +187,12 @@ Prefer the focused skill when the task clearly belongs to one domain — each bu
 same scripts and data, plus the endpoint tables of its tags:
 
 - \`a1-yandex-kit-catalog\` — products, variants (SKUs, prices, stocks, bulk price/stock
-  sync), product card URLs (slugs), categories, characteristics (groups, colors), videos, collections, context
-  collections, badges.
+  sync, bulk create/update of 50 items, external IDs for 1C/ERP mapping, variant switcher
+  display), product card URLs (slugs), categories, characteristics (groups, colors), videos,
+  collections, context collections, badges.
 - \`a1-yandex-kit-orders\` — orders, customers, gift cards, additional services (addons).
 - \`a1-yandex-kit-promotions\` — discounts, promo codes, promocode groups, gifts, bundles
-  (наборы).
+  (наборы), automatic pricing strategies (автостратегии по индексу цен).
 - \`a1-yandex-kit-store\` — store profile, warehouses, users, geo, files, redirects,
   blog/news, alerts.
 - \`a1-yandex-kit-webhooks\` — webhooks: order events, HTTPS callbacks, signing secret.`;
@@ -218,7 +219,9 @@ one, or offer to drive the browser UI instead.
 | Product reviews and ratings | Nothing. | Cabinet → Reviews |
 | Product bundles (kits, наборы) | Supported: \`/v1/bundles\` — a percent discount (1-99) on a set of components, each selecting product cards, categories and collections, or the whole catalog; dates, statuses, archive/unarchive, no delete. | Use \`a1-yandex-kit-promotions\` (\`create_bundle\`, \`manage_bundle_component_objects\`). |
 | Payments and acquiring, Metrica/Webmaster, external integrations | Almost none: the single payment-side endpoint is \`GET /v1/orders/{id}/payment-link\`. Acquiring setup — nothing; webhooks (\`/v1/webhooks\`) are outgoing notifications, **not** an integration mechanism. | Cabinet → Settings → Integrations |
-| Feed import/export (YML) | Feed links exist: \`GET /v1/store/feeds\` returns permanent ICML/YML/YML_GOODS URLs. Import — nothing, and listing \`/v1/variants\` is not the feed either — say so explicitly. | Cabinet → Catalog → Import/export |
+| Feed import/export (YML) | Feed links exist: \`GET /v2/store/feeds\` returns permanent ICML/YML/YML_GOODS URLs, including regional YML_GOODS feeds (\`region_ids\`); \`GET /v1/store/feeds\` is deprecated. Import — nothing, and listing \`/v1/variants\` is not the feed either — say so explicitly. | Cabinet → Catalog → Import/export |
+| Repricing against Ozon/Wildberries (автостратегии, индекс цен) | Supported: \`/v1/pricing-strategies\` — raise, lower or align prices relative to the marketplaces, bound to variants, categories or collections; archive/unarchive, no delete. | Use \`a1-yandex-kit-promotions\` (\`create_pricing_strategy\`, \`manage_pricing_strategy_objects\`). |
+| Webhook delivery log, failed deliveries, manual redelivery | No endpoints: the API manages subscriptions only. | Cabinet → Settings → API → Webhooks |
 | Issuing or revoking API tokens | Cabinet only. | Cabinet → Settings → API |
 | Catalog SEO and meta tags for variants, categories and collections | \`UpdateVariant\`, \`UpdateCategory\` and \`UpdateCollection\` accept \`seo_title\`, \`seo_h1\` and \`seo_description\` in their request schemas. | Use the corresponding documented operation in \`a1-yandex-kit-catalog\`. |
 | Global site, domain and mailbox SEO/meta-tag settings | No public API endpoints for these settings. Redirects remain available through \`/v1/redirects\`. | Cabinet → Settings → Domain; Site → SEO |
@@ -284,6 +287,11 @@ const WEBHOOKS_DETAILS = `Key facts:
   the list endpoints, never assume the callback stream is complete.
 - \`ValidateWebhook\` asks the API to POST a \`WEBHOOK_VALIDATE\` event to your URL — use it
   to test reachability after deploying the receiver.
+- **Delivery monitoring is cabinet-only.** The cabinet's API settings have a «Вебхуки»
+  section: active subscriptions, events that failed to deliver with the reason, and manual
+  redelivery of one or all failed events — so after an outage of the receiver the owner can
+  resend missed events there without support. The API has no delivery log or redelivery
+  endpoint; from the API side, reconcile through the list endpoints.
 
 ${DOMAIN_TRAILER}`;
 
@@ -315,12 +323,13 @@ const SKILLS: SkillDef[] = [
       "characteristics (including groups and colors), product videos, collections, " +
       "context collections and badges. " +
       "Use when creating, updating, archiving or querying catalog entities in a Yandex KIT store, " +
-      "when exporting storefront links of products to a CMS, PIM or feed, or when changing a " +
-      "product card's URL (slug). " +
+      "when syncing a catalog with 1C, ERP or PIM (bulk create/update, external IDs), when " +
+      "exporting storefront links of products to a CMS, PIM or feed, when changing a product " +
+      "card's URL (slug) or how the card switches between variants. " +
       "Russian triggers include: «заведи товар», «обнови цены», «загрузи остатки», " +
       "«поменяй категорию», «добавь видео к товару», «синхронизируй каталог», " +
-      "«дай ссылку на товар», «выгрузи ссылки на товары», «поменяй адрес карточки», " +
-      "«смени URL товара».",
+      "«свяжи товары с 1С», «дай ссылку на товар», «выгрузи ссылки на товары», " +
+      "«поменяй адрес карточки», «смени URL товара», «покажи размеры кнопками».",
     overview: `Covers the catalog domain of the Yandex KIT e-commerce API — tags: Товары,
 Категории товаров, Характеристики товаров, Видео, Коллекции, Контекстные коллекции, Бейджи.
 In KIT's model the variant (\`/v1/variants\`) is the sellable unit carrying SKU, prices
@@ -431,7 +440,41 @@ every variant names an existing \`product_id\`) and are **not atomic** — the 2
 lists an \`id\` or an \`error\` per item in request order, and one failed item does not stop
 the rest. A repeated request creates the successful items again, and products cannot be
 deleted, so never resend a whole batch: read the per-item results and resend only the
-failed items; after an uncertain outcome reconcile against the catalog first.
+failed items; after an uncertain outcome reconcile against the catalog first. MCP tools:
+\`bulk_create_products\`, \`bulk_create_variants\`.
+
+Bulk updates of whole records are atomic: \`POST /v1/products/bulk_update\` and
+\`POST /v1/variants/bulk_update\` (\`bulk_update_products\`, \`bulk_update_variants\`) take up
+to **50 items**, each an \`id\` plus the fields to change under the same rules as the single
+PATCH (so \`media\`, \`stocks\` and \`characteristics\` still replace whole lists). One bad item
+or a repeated \`id\` rejects the batch with 400 and applies nothing; \`errors\` names each
+offending position by \`index\` (from 0) when it can. For price-only or stock-only syncs the
+5000-item endpoints above stay the faster path.
+
+External IDs link a variant to the same item in another system (\`system_type\`:
+\`moysklad\`, \`1C\`, \`wildberries\`, \`ozon\`, \`yml\`, \`yandex_market\`, \`external_store\`,
+\`external_store_api\`). Read them per variant with \`GET /v1/variants/{id}/external_ids\`
+(\`get_variant_external_ids\`); set or clear them for up to **50 variants** with
+\`POST /v1/variants/external_ids/bulk_update\` (\`bulk_update_variant_external_ids\`): per
+variant only the listed systems change, a string sets the ID, \`null\` removes the link. The
+request is atomic — 400 or 409 (ID taken by another variant, or claimed twice in the batch)
+rolls back everything, and \`items\` gives each position \`applied\`, \`error\` or
+\`not_applied\` (rejected only because of another position). An ID held by another variant
+moves in two requests: clear it there first, then set it on the new variant. To map an
+existing catalog to an accounting system, match by SKU, then write the IDs in batches of 50.
+
+The storefront card switches between variants by the product's **grouping
+characteristics**; how each one is shown is a per-product setting:
+\`GET /v1/products/{product_id}/characteristics/{characteristic_id}/settings\`
+(\`get_product_characteristic_settings\`) and, for up to **50** product + characteristic
+pairs, \`POST /v1/products/characteristics/settings/bulk_update\`
+(\`bulk_update_product_characteristic_settings\`). \`display_type\` is \`SELECT\` (dropdown,
+default), \`TEXT\` (buttons — sizes), \`COLOR\` (swatches from the characteristic's colors,
+grey \`#C2C2C2\` when unset) or \`IMAGE\` (thumbnails — models); in \`display_values\` a value
+with a \`file_id\` gets that image (no SVG), a value without one falls back to the variant's
+first photo. Only passed settings change, grouping and card splitting stay as they are, and
+the batch is atomic (\`CHARACTERISTIC_NOT_GROUPING\`, \`FILE_NOT_FOUND\`,
+\`INVALID_FILE_TYPE\` and other item codes in \`errors\`).
 
 A product card's URL identifier (slug) changes only through
 \`POST /v1/products/cards/slugs/bulk_update\` (\`BulkUpdateProductCardSlugs\`, MCP tool
@@ -561,18 +604,21 @@ ${DOMAIN_TRAILER}`,
   {
     name: "a1-yandex-kit-promotions",
     description:
-      "Manage promotions in a Yandex KIT store over its REST API: discounts, promo codes, " +
-      "promocode groups (shared codes and single-use coupon batches), gifts and bundles " +
-      "(наборы — a discount on products bought together). Use when creating or updating " +
-      "discounts, promocodes, promocode groups, gifts or bundles, or when binding them to " +
-      "products, categories or collections. " +
+      "Manage promotions and pricing in a Yandex KIT store over its REST API: discounts, promo " +
+      "codes, promocode groups (shared codes and single-use coupon batches), gifts, bundles " +
+      "(наборы — a discount on products bought together) and automatic pricing strategies " +
+      "(repricing against Ozon/Wildberries by the price index). Use when creating or updating " +
+      "discounts, promocodes, promocode groups, gifts, bundles or pricing strategies, or when " +
+      "binding them to products, categories or collections. " +
       "Russian triggers include: «создай скидку», «сделай промокод», «выпусти партию промокодов», " +
-      "«добавь подарок к товару», «собери набор со скидкой», «останови акцию».",
+      "«добавь подарок к товару», «собери набор со скидкой», «останови акцию», " +
+      "«настрой автостратегию», «держи цену ниже Ozon».",
     overview: `Covers the promotions domain of the Yandex KIT e-commerce API — tags: Скидки,
-Промокоды, Группы промокодов, Подарки, Наборы. Promotions are created first and then bound to
-objects, and their lifecycle differs per kind — only discounts and bundles can be archived,
-and some deletes are permanent. Read [\`references/domain.md\`](references/domain.md)
-before any write: binding rules, status models and irreversible deletes live there.`,
+Промокоды, Группы промокодов, Подарки, Наборы, Стратегии ценообразования. Promotions are
+created first and then bound to objects, and their lifecycle differs per kind — only
+discounts, bundles and pricing strategies can be archived, and some deletes are permanent.
+Read [\`references/domain.md\`](references/domain.md) before any write: binding rules,
+status models and irreversible deletes live there.`,
     domainDetails: `Promotions are created first and then bound to
 objects: discounts, promocodes and promocode groups to variants, categories or
 collections via their \`.../objects/add\` and \`.../objects/remove\` endpoints (a
@@ -584,8 +630,9 @@ group holds the discount rules plus its codes — type \`SINGLE\` (one shared co
 \`/v1/promocode_groups/{group_id}/codes\`). Both promocodes and groups carry
 \`subscribed_only\` (only buyers subscribed to the store's promotional emails may use the
 code; default \`false\`) and \`show_in_cart\` (offer the code among the cart's suggestions;
-defaults to \`show_in_pdp\`). End-of-life differs per kind — **only
-discounts and bundles can be archived** (\`ArchiveDiscount\`/\`UnarchiveDiscount\`, status
+defaults to \`show_in_pdp\`); updates also take \`show_in_checkout\` (offer the code at
+checkout; omitted keeps the current value). End-of-life differs per kind — **only
+discounts, bundles and pricing strategies can be archived** (\`ArchiveDiscount\`/\`UnarchiveDiscount\`, status
 \`ACTIVE\`/\`INACTIVE\`/\`ARCHIVED\`; archived discounts stop applying but stay
 restorable; bundles below). Promocodes and gifts have no archive endpoints and only two statuses,
 \`ACTIVE\`/\`INACTIVE\` — pause them by PATCHing \`status\` to \`INACTIVE\` via
@@ -620,9 +667,23 @@ them to the new IDs. Statuses are \`ACTIVE\`/\`INACTIVE\`/\`ARCHIVED\`: \`Archiv
 there is no delete. \`GetBundles\` without a \`status\` filter omits archived bundles.
 \`usage_count\` counts discount applications — two bundles in one order count twice.
 
+Pricing strategies (автостратегии, \`/v1/pricing-strategies\`) reprice variants against
+marketplace prices from the price index: \`price_index_sources\` names \`ozon\` and/or
+\`wildberries\`, \`effect_direction\` is \`ADD\` (above the marketplace), \`SUBTRACT\` (below)
+or \`ALIGN\` (equal), and \`value\` is \`{value, type}\` — \`PERCENT\` 1-99 with \`SUBTRACT\` and
+1-10000 with \`ADD\`, \`VALUE\` a positive whole number of rubles, \`"0"\` with \`ALIGN\`. The
+rest follows discounts: \`dates\`, status \`ACTIVE\`/\`INACTIVE\`/\`ARCHIVED\`,
+\`binding_mode\` \`ALL_VARIANTS\` or \`SELECTED_VARIANTS\`, objects via \`.../objects/add\` and
+\`.../objects/remove\` (up to 500 IDs; variants or categories+collections, never both) and read
+back from \`.../variants\`, \`.../categories\`, \`.../collections\`. \`UpdatePricingStrategy\` is a
+plain JSON PATCH — \`status: ACTIVE\` switches the strategy on, \`INACTIVE\` off; archive and
+unarchive are separate calls and there is no delete. \`GetPricingStrategies\` without a status
+filter omits archived strategies. Create a selective strategy \`INACTIVE\`, bind, verify the
+bound objects, then activate: an active strategy changes real storefront prices.
+
 ${DOMAIN_TRAILER}`,
-    tags: ["Скидки", "Промокоды", "Группы промокодов", "Подарки", "Наборы"],
-    toolFiles: ["discounts", "promocodes", "bundles"],
+    tags: ["Скидки", "Промокоды", "Группы промокодов", "Подарки", "Наборы", "Стратегии ценообразования"],
+    toolFiles: ["discounts", "promocodes", "bundles", "pricing-strategies"],
     toolsNote:
       "Подарки (gifts) and Группы промокодов have no dedicated tools — manage them through " +
       "`search_operations` + `kit_request`.",
@@ -630,7 +691,8 @@ ${DOMAIN_TRAILER}`,
     exampleOp: "CreateDiscount",
     executeToolsBullet:
       "prefer the matching `mcp-yandex-kit` MCP tool from «Related MCP tools» below " +
-      "(e.g. `create_discount`, `manage_promocode_objects`, `create_bundle`);",
+      "(e.g. `create_discount`, `manage_promocode_objects`, `create_bundle`, " +
+      "`create_pricing_strategy`);",
   },
   {
     name: "a1-yandex-kit-store",
@@ -653,9 +715,13 @@ uses JSON Merge Patch), upload files (\`POST /v1/files\` — with \`POST /v1/vid
 catalog domain, one of the API's two \`multipart/form-data\` endpoints), list
 uploaded files with their URLs (\`GetFiles\` — images and other files only, videos
 live in the catalog domain), read the permanent catalog-feed links
-(\`GetStoreFeeds\`: ICML for RetailCRM, YML for Yandex Direct, YML_GOODS for
-Yandex Tovary), and maintain SEO
-redirects and blog/news posts.
+(\`GetStoreFeedsV2\`: ICML for RetailCRM, YML for Yandex Direct, YML_GOODS for
+Yandex Tovary — one general feed with empty \`region_ids\` or regional feeds, the general one
+disappearing once the store switches; \`GetStoreFeeds\` is deprecated), and maintain SEO
+redirects and blog/news posts. Blog posts gained structured \`rich_content\` (\`content\`
+is now the legacy body and optional on create) and a \`revision\` counter that grows on every
+change; \`UpdateBlog\` accepts \`expected_revision\` and can answer 409 on a data conflict, so
+re-read the post before retrying.
 
 \`ArchiveWarehouse\` is the cabinet's «Удалить склад»: besides the \`ARCHIVED\` status it
 switches off every shipping method of the warehouse, and \`UnarchiveWarehouse\` does not

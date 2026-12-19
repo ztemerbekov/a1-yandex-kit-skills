@@ -5,7 +5,7 @@ compatibility: "Requires Node.js >= 20"
 allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
-  version: "1.15.0"
+  version: "1.16.0"
 ---
 
 # A1 Yandex KIT — Store
@@ -98,18 +98,18 @@ Load only the page the task needs:
   identifiers, content types, lifecycle rules and edge cases. Read it before
   planning any write.
 - [`references/endpoints.md`](references/endpoints.md) — the full operation
-  tables of this domain (25 operations: method, path, operationId,
+  tables of this domain (26 operations: method, path, operationId,
   Russian summary). Load it when you need an exact path or operationId.
 
 ## Related MCP tools
 
 Curated `mcp-yandex-kit` tools for these tags (the server also exposes the meta trio —
 `search_operations`, `get_operation_schema`, `kit_request` — reaching all
-192 operations):
+209 operations):
 
 - `get_store` — Get information about the current store (id, slug, b2c_url).
 - `get_current_user` — Get the user that owns the API token.
-- `get_store_feeds` — Get permanent links to the store's catalog feeds: ICML (RetailCRM), YML (Yandex Direct) and YML_GOODS (Yandex Tovary).
+- `get_store_feeds` — Get links to the store's published catalog feeds: ICML (RetailCRM), YML (Yandex Direct) and YML_GOODS (Yandex Tovary).
 - `get_regions` — Get the list of geographic regions (countries, regions, cities).
 - `list_warehouses` — List warehouses of the store (paginated).
 - `get_warehouse` — Get a single warehouse by its ID (title, slug, status, has_enabled_deliveries).

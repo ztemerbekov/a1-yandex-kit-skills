@@ -1,7 +1,7 @@
 {
   "specTitle": "Yandex KITᵝ API",
   "specVersion": "1.0.0",
-  "opsCount": 192,
+  "opsCount": 209,
   "ops": {
     "GetCategories": {
       "id": "GetCategories",
@@ -601,7 +601,7 @@
       "path": "/v1/videos/from_url",
       "tag": "Видео",
       "summaryRu": "Загрузка видео по ссылке",
-      "descriptionRu": "Загружает видео по публичной ссылке и ставит его в очередь на обработку.\n\nПоддерживаются:\n\n- публичная ссылка Яндекс.Диска на видеофайл;\n- прямая ссылка на видеофайл;\n- ссылка на плеер видеоплатформы Яндекс KITᵝ — возвращается ранее загруженное видео.\n\nСсылка должна быть доступна без авторизации. Если по ссылке нет видео,\nметод вернет ошибку `400`.\n\nВ ответе возвращается идентификатор видео — используйте его, чтобы отслеживать\nстатус обработки через `GET /v1/videos/{video_id}` и привязывать видео\nк товару через `media` в `POST /v1/variants` и `PATCH /v1/variants/{id}`.\n\n{% note info \"Ограничения\" %}\n\n- максимальный размер файла — 100 МБ;\n- поддерживаемые форматы: mp4, mov, webm, avi, flv;\n- видео дедуплицируются по содержимому: повторная загрузка того же файла не создает\n  дубликат, а возвращает уже загруженное видео;\n\n{% endnote %}",
+      "descriptionRu": "Загружает видео по публичной ссылке и ставит его в очередь на обработку.\n\nПоддерживаются:\n\n- публичная ссылка Яндекс.Диска на видеофайл;\n- прямая ссылка на видеофайл;\n- ссылка на плеер видеоплатформы Яндекс KITᵝ — возвращается ранее загруженное видео.\n\nСсылка должна быть доступна без авторизации. Если по ссылке нет видео,\nметод вернет ошибку `400`.\n\nВ ответе возвращается идентификатор видео — используйте его, чтобы отслеживать\nстатус обработки через `GET /v1/videos/{video_id}` и привязывать видео\nк товару через `media` в `POST /v1/variants` и `PATCH /v1/variants/{id}`.\n\n{% note info \"Ограничения\" %}\n\n- максимальный размер файла — 100 МБ;\n- поддерживаемые форматы: mp4, mov, webm, avi, flv;\n- видео дедуплицируются по содержимому: повторная загрузка того же файла не создает\n  дубликат, а возвращает идентификатор уже загруженного видео.\n\n{% endnote %}",
       "pathParams": [],
       "queryParams": [],
       "requestContentType": "application/json",
@@ -693,6 +693,21 @@
       "paginated": false,
       "itemsProp": "items"
     },
+    "BulkUpdateProducts": {
+      "id": "BulkUpdateProducts",
+      "method": "post",
+      "path": "/v1/products/bulk_update",
+      "tag": "Товары",
+      "summaryRu": "Массовое обновление продуктов",
+      "descriptionRu": "Обновляет до 50 продуктов за запрос. В каждом элементе укажите `id` и поля для изменения.\nПропущенные поля и явный `null` обрабатываются по тем же правилам, что в `PATCH /v1/products/{id}`.\nОперация атомарная. Если хотя бы один элемент содержит ошибку или `id` повторяется, весь батч отклоняется.\nПоле `errors` в ответе указывает на проблемные позиции запроса, если ошибку можно связать с конкретным элементом запроса.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BulkUpdateProductsRequest",
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
     "GetProductById": {
       "id": "GetProductById",
       "method": "get",
@@ -727,6 +742,39 @@
       "paginated": false,
       "itemsProp": "category_ids"
     },
+    "GetProductCharacteristicSettings": {
+      "id": "GetProductCharacteristicSettings",
+      "method": "get",
+      "path": "/v1/products/{product_id}/characteristics/{characteristic_id}/settings",
+      "tag": "Товары",
+      "summaryRu": "Получение настроек отображения характеристики продукта",
+      "descriptionRu": "Возвращает режим отображения значений группирующей характеристики при выборе варианта на витрине:\nвыпадающий список, текстовые кнопки, цветовые образцы или изображения.\nДля режима `IMAGE` также возвращает изображения, заданные вручную для отдельных значений.",
+      "pathParams": [
+        "product_id",
+        "characteristic_id"
+      ],
+      "queryParams": [],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/ProductCharacteristicDisplaySettings",
+      "paginated": false,
+      "itemsProp": "display_values"
+    },
+    "BulkUpdateProductCharacteristicSettings": {
+      "id": "BulkUpdateProductCharacteristicSettings",
+      "method": "post",
+      "path": "/v1/products/characteristics/settings/bulk_update",
+      "tag": "Товары",
+      "summaryRu": "Массовое обновление настроек отображения характеристик продуктов",
+      "descriptionRu": "Обновляет до 50 пар «продукт — характеристика» за запрос. Для каждой позиции изменяются только переданные\nнастройки отображения. Характеристика должна быть группирующей у указанного продукта.\nГруппировка и разделение карточек не меняются.\nКаждую пару «продукт — характеристика» можно передать только один раз.\nОперация атомарная: если хотя бы один элемент не удалось обновить, изменения не применяются.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BulkUpdateProductCharacteristicSettingsRequest",
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
     "BulkUpdateProductCardSlugs": {
       "id": "BulkUpdateProductCardSlugs",
       "method": "post",
@@ -748,7 +796,7 @@
       "path": "/v1/products/cards/{product_card_id}/similar",
       "tag": "Товары",
       "summaryRu": "Получение списка похожих карточек товара",
-      "descriptionRu": "Deprecated. Используйте `GET /v1/similar-cards/{product_card_id}/cards`.\n\nВозвращает список уникальных идентификаторов похожих карточек товара по идентификатору карточки товара.\nПохожие карточки симметричны, то есть если карточка **A** является похожей для карточки **B**, то карточка **B** также является похожей для карточки **A**.",
+      "descriptionRu": "Deprecated. Для явно выбранных карточек используйте `GET /v1/similar-cards/{product_card_id}/cards`.\n\nВозвращает уникальные идентификаторы карточек с опубликованными или скрытыми вариантами\nв настроенной привязке похожих карточек. Исходная карточка в список не входит.",
       "pathParams": [
         "product_card_id"
       ],
@@ -900,7 +948,7 @@
       "path": "/v1/variants",
       "tag": "Товары",
       "summaryRu": "Создание нового товара",
-      "descriptionRu": "Создает новый товар с указанными параметрами.\nДобавьте товар в существующий продукт. Для этого в `product_id` укажите идентификатор продукта, который создали через POST /v1/products. Задайте категории на уровне продукта.",
+      "descriptionRu": "Создает новый товар с указанными параметрами.\nДобавьте товар в существующий продукт. Для этого в `product_id` укажите идентификатор продукта, который создали через `POST /v1/products`. Задайте категории на уровне продукта.",
       "pathParams": [],
       "queryParams": [],
       "requestContentType": "application/json",
@@ -923,6 +971,21 @@
       "responseSchemaRef": "#/components/schemas/BulkCatalogCreateResponse",
       "paginated": false,
       "itemsProp": "items"
+    },
+    "BulkUpdateVariants": {
+      "id": "BulkUpdateVariants",
+      "method": "post",
+      "path": "/v1/variants/bulk_update",
+      "tag": "Товары",
+      "summaryRu": "Массовое обновление товаров",
+      "descriptionRu": "Обновляет до 50 товаров за запрос. В каждом элементе укажите `id` и поля для изменения.\nПропущенные поля и явный `null` обрабатываются по тем же правилам, что в `PATCH /v1/variants/{id}`.\nОперация атомарная. Если хотя бы один элемент содержит ошибку или `id` повторяется, весь батч отклоняется.\nПоле `errors` в ответе указывает на проблемные позиции запроса, если ошибку можно связать с конкретным элементом запроса.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BulkUpdateVariantsRequest",
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
     },
     "GetVariantById": {
       "id": "GetVariantById",
@@ -1025,6 +1088,21 @@
       "responseSchemaRef": "#/components/schemas/VariantExternalIDsCollection",
       "paginated": false,
       "itemsProp": "external_ids"
+    },
+    "BulkUpdateVariantExternalIDs": {
+      "id": "BulkUpdateVariantExternalIDs",
+      "method": "post",
+      "path": "/v1/variants/external_ids/bulk_update",
+      "tag": "Товары",
+      "summaryRu": "Массовое обновление внешних идентификаторов товаров",
+      "descriptionRu": "Обновляет внешние идентификаторы до 50 товаров. Для каждого товара меняются\nтолько указанные системы. Строка устанавливает идентификатор, `null` снимает привязку.\nЗапрос атомарный: ошибка любой позиции отменяет изменения всей пачки.\nИдентификатор, занятый другим товаром в той же системе, можно установить только\nпосле успешного снятия прежней привязки отдельным запросом.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BulkUpdateVariantExternalIDsRequest",
+      "responseSchemaRef": "#/components/schemas/BulkVariantExternalIDsResponse",
+      "paginated": false,
+      "itemsProp": "items"
     },
     "SetVariantExternalID": {
       "id": "SetVariantExternalID",
@@ -1340,12 +1418,27 @@
       "path": "/v1/store/feeds",
       "tag": "Магазин",
       "summaryRu": "Получение ссылок на фиды каталога",
-      "descriptionRu": "Возвращает ссылки на фиды каталога магазина — регулярные выгрузки товаров.\n\nСсылка на фид постоянная — она не меняется при обновлении содержимого фида.\nПолучите ее один раз и периодически скачивайте по ней сам фид.",
+      "descriptionRu": "Возвращает ссылки на опубликованные фиды каталога магазина — общий фид\nЯндекс Товаров (`YML_GOODS`), фид Яндекс Директа (`YML`) и фид RetailCRM (`ICML`).\nВ списке может быть не более одного фида каждого типа.\n\nДля получения региональных фидов Яндекс Товаров используйте `GET /v2/store/feeds`.\nСсылка на фид не меняется при обновлении его содержимого.",
       "pathParams": [],
       "queryParams": [],
       "requestContentType": null,
       "requestSchemaRef": null,
       "responseSchemaRef": "#/components/schemas/FeedCollection",
+      "paginated": false,
+      "itemsProp": "feeds"
+    },
+    "GetStoreFeedsV2": {
+      "id": "GetStoreFeedsV2",
+      "method": "get",
+      "path": "/v2/store/feeds",
+      "tag": "Магазин",
+      "summaryRu": "Получение ссылок на фиды каталога",
+      "descriptionRu": "Возвращает ссылки на опубликованные фиды каталога магазина.\nЕсли опубликованных фидов нет, список пуст.\n\nДля Яндекс Товаров (`YML_GOODS`) магазин может публиковать общий фид и несколько\nрегиональных. У общего фида массив `region_ids` пуст, у регионального он содержит\nидентификаторы регионов. После перехода на региональные фиды общий фид исчезнет из списка.\n\nДля Яндекс Директа (`YML`) и RetailCRM (`ICML`) магазин может публиковать по одному фиду\nбез привязки к регионам.\n\nСсылка на фид не меняется при обновлении его содержимого.\nЧтобы узнать о новых фидах, периодически запрашивайте список повторно.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/FeedCollectionV2",
       "paginated": false,
       "itemsProp": "feeds"
     },
@@ -1619,7 +1712,7 @@
       "path": "/v1/orders/waybills",
       "tag": "Заказы",
       "summaryRu": "Получение накладных для частей заказов",
-      "descriptionRu": "Система формирует накладные (акты приема‑передачи отправлений) для указанных частей заказов и возвращает ссылки на PDF‑файлы с документами.\n\nПравила и ограничения:\n\n- Накладная оформляется на партию — части заказов автоматически группируются по складу и службе доставки, для каждой такой группы создается отдельный документ.\n\n- При каждом запросе система запрашивает накладную у службы доставки — повторный запрос не использует ранее сгенерированный документ, а формирует новый.\n\n- Части заказов, для которых невозможно получить накладную (например, при самовывозе, если доставка еще не создана в службе или служба не предоставляет накладные), не включаются в массив `waybills`.\n  Такие части заказов отображаются в массиве `skipped` — с указанием причины, по которой накладная не была сформирована.\n\n- Ссылки на PDF‑файлы подписаны и имеют ограниченный срок действия. Дата истечения срока указана в поле `expires_at`.\n  Хранить ссылку не требуется — для получения актуальной ссылки выполните повторный запрос.",
+      "descriptionRu": "Система формирует накладные (акты приема‑передачи отправлений) для указанных частей заказов и возвращает ссылки на PDF‑файлы с документами.\n\nПравила и ограничения:\n\n- Накладная оформляется на партию — части заказов автоматически группируются по складу и службе доставки, для каждой такой группы создается отдельный документ.\n\n- При каждом запросе система запрашивает накладную у службы доставки — повторный запрос не использует ранее сгенерированный документ, а формирует новый.\n\n- Части заказов, для которых невозможно получить накладную (например, при самовывозе, если доставка еще не создана в службе, доставка отменена или служба не предоставляет накладные), не включаются в массив `waybills`.\n  Такие части заказов отображаются в массиве `skipped` — с указанием причины, по которой накладная не была сформирована.\n\n- Ссылки на PDF‑файлы подписаны и имеют ограниченный срок действия. Дата и время истечения срока указаны в поле `expires_at`.\n  Хранить ссылку не требуется — для получения актуальной ссылки выполните повторный запрос.",
       "pathParams": [],
       "queryParams": [],
       "requestContentType": "application/json",
@@ -1719,7 +1812,7 @@
       "path": "/v1/orders/{id}/delivery-labels",
       "tag": "Заказы",
       "summaryRu": "Получение ярлыков доставки заказа",
-      "descriptionRu": "Возвращает ярлыки доставки по частям заказа. Ярлык — это PDF‑файл с адресом, трек‑номером и штрихкодом. Его наклеивают на отправление.\n\nПри первом обращении ярлык запрашивают у службы доставки, потом его можно использовать повторно. Повторный запрос по той же части заказа и в том же формате вернет ранее сформированный документ.\n\nНекоторые части заказа не попадают в `delivery_labels`:\n\n* самовывоз;\n* собственная доставка магазина;\n* заказ еще не передан в службу доставки.\nОни перечисляются в `skipped` c указыванием причины.\n\nЕсли служба доставки отказала по одной части заказа, остальные не затрагиваются. Проблемную часть переносят в `skipped` с причиной `GENERATION_FAILED`, ярлыки для других частей возвращают как обычно.\nКод `500` означает, что запрос не удалось обработать целиком.\n\n{% note info %}\n\nСсылки на ярлыки подписаны и действуют ограниченное время. Момент истечения срока указан в поле `expires_at`.\nНе храните ссылку — получите новую, выполнив повторный запрос.\n\n{% endnote %}",
+      "descriptionRu": "Возвращает ярлыки доставки по частям заказа. Ярлык — это PDF‑файл с адресом, трек‑номером и штрихкодом. Его наклеивают на отправление.\n\nПри первом обращении ярлык запрашивают у службы доставки, потом его можно использовать повторно. Повторный запрос по той же части заказа и в том же формате вернет ранее сформированный документ.\n\nНекоторые части заказа не попадают в `delivery_labels`:\n\n* самовывоз;\n* собственная доставка магазина;\n* заказ еще не передан в службу доставки.\nОни перечисляются в `skipped` с указанием причины.\n\nЕсли служба доставки отказала по одной части заказа, остальные не затрагиваются. Проблемную часть переносят в `skipped` с причиной `GENERATION_FAILED`, ярлыки для других частей возвращают как обычно.\nКод `500` означает, что запрос не удалось обработать целиком.\n\n{% note info %}\n\nСсылки на ярлыки подписаны и действуют ограниченное время. Момент истечения срока указан в поле `expires_at`.\nНе храните ссылку — получите новую, выполнив повторный запрос.\n\n{% endnote %}",
       "pathParams": [
         "id"
       ],
@@ -1732,7 +1825,7 @@
           "minimum": null,
           "maximum": null,
           "default": null,
-          "descriptionRu": "Идентификатор формата этикетки. Если значение не передано, служба доставки использует свой формат по умолчанию.\n\nПоддерживаемые форматы зависят от службы доставки. Список форматов получают запросом `GET /v1/delivery/label-formats`. Если служба работает в режиме mode: `EXPLICIT_FORMATS` и запрошенного формата нет в списке, часть заказа попадает в `skipped` с причиной `FORMAT_NOT_SUPPORTED`.\n\nСлужбы в режиме `mode: PROVIDER_DEFAULT` не учитывают формат. Они печатают ярлык в своем стандартном формате.\nДля таких частей в ответе поле `label_format` будет пустым."
+          "descriptionRu": "Идентификатор формата этикетки. Если значение не передано, служба доставки использует свой формат по умолчанию.\n\nПоддерживаемые форматы зависят от службы доставки. Список форматов получают запросом `GET /v1/delivery/label-formats`. Если служба работает в режиме `mode: EXPLICIT_FORMATS` и запрошенного формата нет в списке, часть заказа попадает в `skipped` с причиной `FORMAT_NOT_SUPPORTED`.\n\nСлужбы в режиме `mode: PROVIDER_DEFAULT` не учитывают формат. Они печатают ярлык в своем стандартном формате.\nДля таких частей в ответе поле `label_format` будет пустым."
         }
       ],
       "requestContentType": null,
@@ -2332,6 +2425,287 @@
       "queryParams": [],
       "requestContentType": null,
       "requestSchemaRef": null,
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
+    "GetPricingStrategies": {
+      "id": "GetPricingStrategies",
+      "method": "get",
+      "path": "/v1/pricing-strategies",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Получение списка стратегий ценообразования",
+      "descriptionRu": "Возвращает автостратегии индекса цен. По умолчанию архивные стратегии не возвращаются.",
+      "pathParams": [],
+      "queryParams": [
+        {
+          "name": "page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": null,
+          "default": 1,
+          "descriptionRu": "Номер страницы."
+        },
+        {
+          "name": "per_page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "descriptionRu": "Количество стратегий на странице."
+        },
+        {
+          "name": "status",
+          "required": false,
+          "type": "array",
+          "enum": [
+            "ACTIVE",
+            "INACTIVE",
+            "ARCHIVED"
+          ],
+          "minimum": null,
+          "maximum": null,
+          "default": null,
+          "descriptionRu": "Статусы стратегий. Если не переданы, возвращаются активные и неактивные стратегии."
+        }
+      ],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/PricingStrategyCollection",
+      "paginated": true,
+      "itemsProp": "strategies"
+    },
+    "CreatePricingStrategy": {
+      "id": "CreatePricingStrategy",
+      "method": "post",
+      "path": "/v1/pricing-strategies",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Создание стратегии ценообразования",
+      "descriptionRu": "Создаёт автостратегию на основе цен на выбранных маркетплейсах.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/CreatePricingStrategyRequest",
+      "responseSchemaRef": "#/components/schemas/PricingStrategy",
+      "paginated": false,
+      "itemsProp": "price_index_sources"
+    },
+    "GetPricingStrategy": {
+      "id": "GetPricingStrategy",
+      "method": "get",
+      "path": "/v1/pricing-strategies/{id}",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Получение стратегии ценообразования по ID",
+      "descriptionRu": "Возвращает настройки и статус стратегии ценообразования.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/PricingStrategy",
+      "paginated": false,
+      "itemsProp": "price_index_sources"
+    },
+    "UpdatePricingStrategy": {
+      "id": "UpdatePricingStrategy",
+      "method": "patch",
+      "path": "/v1/pricing-strategies/{id}",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Обновление стратегии ценообразования",
+      "descriptionRu": "Обновляет только переданные поля. Чтобы включить стратегию, передайте\n`status: ACTIVE`, чтобы выключить — `status: INACTIVE`.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/UpdatePricingStrategyRequest",
+      "responseSchemaRef": "#/components/schemas/PricingStrategy",
+      "paginated": false,
+      "itemsProp": "price_index_sources"
+    },
+    "GetPricingStrategyCategoryIDs": {
+      "id": "GetPricingStrategyCategoryIDs",
+      "method": "get",
+      "path": "/v1/pricing-strategies/{id}/categories",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Получение идентификаторов категорий для которых применяется стратегия",
+      "descriptionRu": "Возвращает идентификаторы категорий, к которым применяется стратегия с указанным уникальным идентификатором.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [
+        {
+          "name": "page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": null,
+          "default": 1,
+          "descriptionRu": "Номер страницы."
+        },
+        {
+          "name": "per_page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "descriptionRu": "Количество элементов на странице."
+        }
+      ],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/CategoryIDCollection",
+      "paginated": true,
+      "itemsProp": "category_ids"
+    },
+    "GetPricingStrategyCollectionIDs": {
+      "id": "GetPricingStrategyCollectionIDs",
+      "method": "get",
+      "path": "/v1/pricing-strategies/{id}/collections",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Получение идентификаторов коллекций, к которым применяется стратегия.",
+      "descriptionRu": "Возвращает идентификаторы коллекций, к которым применяется стратегия, по ее уникальному идентификатору.\nИспользуется для скидок с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [
+        {
+          "name": "page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": null,
+          "default": 1,
+          "descriptionRu": "Номер страницы."
+        },
+        {
+          "name": "per_page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "descriptionRu": "Количество элементов на странице."
+        }
+      ],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/CollectionIDCollection",
+      "paginated": true,
+      "itemsProp": "collection_ids"
+    },
+    "GetPricingStrategyVariantIDs": {
+      "id": "GetPricingStrategyVariantIDs",
+      "method": "get",
+      "path": "/v1/pricing-strategies/{id}/variants",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Получение уникальных идентификаторов товаров стратегии",
+      "descriptionRu": "Возвращает уникальные идентификаторы товаров стратегии по ее уникальному идентификатору.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [
+        {
+          "name": "page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": null,
+          "default": 1,
+          "descriptionRu": "Номер страницы."
+        },
+        {
+          "name": "per_page",
+          "required": false,
+          "type": "integer",
+          "enum": null,
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25,
+          "descriptionRu": "Количество элементов на странице."
+        }
+      ],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": "#/components/schemas/VariantIDCollection",
+      "paginated": true,
+      "itemsProp": "variant_ids"
+    },
+    "ArchivePricingStrategy": {
+      "id": "ArchivePricingStrategy",
+      "method": "post",
+      "path": "/v1/pricing-strategies/{id}/archive",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Архивация стратегии",
+      "descriptionRu": "Архивирует стратегию.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
+    "UnarchivePricingStrategy": {
+      "id": "UnarchivePricingStrategy",
+      "method": "post",
+      "path": "/v1/pricing-strategies/{id}/unarchive",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Разархивация стратегии",
+      "descriptionRu": "Разархивирует стратегию.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": null,
+      "requestSchemaRef": null,
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
+    "AddPricingStrategyObjects": {
+      "id": "AddPricingStrategyObjects",
+      "method": "post",
+      "path": "/v1/pricing-strategies/{id}/objects/add",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Добавление объектов в стратегию",
+      "descriptionRu": "Добавляет варианты товаров, категории или коллекции в стратегию. Максимальное количество объектов — 500.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/DiscountObjects",
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
+    "RemovePricingStrategyObjects": {
+      "id": "RemovePricingStrategyObjects",
+      "method": "post",
+      "path": "/v1/pricing-strategies/{id}/objects/remove",
+      "tag": "Стратегии ценообразования",
+      "summaryRu": "Удаление объектов из стратегии",
+      "descriptionRu": "Удаляет варианты товаров, категории или коллекции из стратегии. Максимальное количество объектов — 500.",
+      "pathParams": [
+        "id"
+      ],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/DiscountObjects",
       "responseSchemaRef": null,
       "paginated": false,
       "itemsProp": null
@@ -4542,7 +4916,7 @@
       "path": "/v1/similar-cards/{product_card_id}/cards",
       "tag": "Товары",
       "summaryRu": "Получение идентификаторов карточек выбранных дополнительных товаров",
-      "descriptionRu": "Возвращает идентификаторы карточек товаров, выбранных в качестве дополнительных.\nРаботает только для настроек с `binding_mode = SELECTED_CARDS`.",
+      "descriptionRu": "Возвращает идентификаторы карточек товаров, выбранных в качестве дополнительных.\nВозвращает непустой список только для настроек с `binding_mode = SELECTED_CARDS`.",
       "pathParams": [
         "product_card_id"
       ],
@@ -4580,7 +4954,7 @@
       "path": "/v1/similar-cards/{product_card_id}/categories",
       "tag": "Товары",
       "summaryRu": "Получение идентификаторов категорий дополнительных товаров",
-      "descriptionRu": "Возвращает идентификаторы категорий, заданных в настройках дополнительных товаров.\nРаботает только для настроек с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.",
+      "descriptionRu": "Возвращает идентификаторы категорий, заданных в настройках дополнительных товаров.\nВозвращает непустой список только для настроек с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.",
       "pathParams": [
         "product_card_id"
       ],
@@ -4618,7 +4992,7 @@
       "path": "/v1/similar-cards/{product_card_id}/collections",
       "tag": "Товары",
       "summaryRu": "Получение идентификаторов коллекций дополнительных товаров",
-      "descriptionRu": "Возвращает идентификаторы коллекций, заданных в настройках дополнительных товаров.\nРаботает только для настроек с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.",
+      "descriptionRu": "Возвращает идентификаторы коллекций, заданных в настройках дополнительных товаров.\nВозвращает непустой список только для настроек с `binding_mode = SELECTED_CATEGORIES_COLLECTIONS`.",
       "pathParams": [
         "product_card_id"
       ],
@@ -4739,7 +5113,7 @@
       "path": "/v1/alerts/{alert_id}/resolve",
       "tag": "Алерты",
       "summaryRu": "Закрытие алерта",
-      "descriptionRu": "Помечает алерт решенным. Если вы повторно вызовите закрытый алерт, то также вернется ошибка `204`.\n\nВы не сможете вручную закрыть активные алерты с важностью `CRITICAL` — метод вернет ошибку `400`.",
+      "descriptionRu": "Помечает алерт решенным. Повторный вызов для уже закрытого алерта также вернет `204`.\n\nВы не сможете вручную закрыть активные алерты с важностью `CRITICAL` — метод вернет ошибку `400`.",
       "pathParams": [
         "alert_id"
       ],

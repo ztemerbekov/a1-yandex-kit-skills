@@ -2,7 +2,7 @@
 
 # A1 Yandex KIT MCP — Tool Reference
 
-The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-commerce API. Curated tools cover the everyday catalog, order and promotions workflows; the meta trio — `search_operations`, `get_operation_schema` and `kit_request` — reaches all 192 API operations, including those without a dedicated tool.
+The `mcp-yandex-kit` MCP server exposes **118 tools** for the Yandex KIT e-commerce API. Curated tools cover the everyday catalog, order and promotions workflows; the meta trio — `search_operations`, `get_operation_schema` and `kit_request` — reaches all 209 API operations, including those without a dedicated tool.
 
 ## Alerts (`alerts.ts`)
 
@@ -107,9 +107,9 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 
 | Tool | Read-only | Description |
 | --- | --- | --- |
-| `search_operations` | yes | Search the full catalog of all 192 Yandex KIT API operations by keyword. |
+| `search_operations` | yes | Search the full catalog of all 209 Yandex KIT API operations by keyword. |
 | `get_operation_schema` | yes | Get full metadata for one KIT API operation by operationId: HTTP method, path, path/query parameters, request content type, pagination info, and the fully dereferenced JSON schemas of the request body and response. |
-| `kit_request` | no | Escape hatch that executes ANY of the 192 Yandex KIT API operations by operationId, including operations without a dedicated tool. |
+| `kit_request` | no | Escape hatch that executes ANY of the 209 Yandex KIT API operations by operationId, including operations without a dedicated tool. |
 
 ## Orders (`orders.ts`)
 
@@ -127,6 +127,18 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 | `get_order_delivery_labels` | yes | Get the delivery labels (ярлыки) of an order's delivery chunks — the PDF with the address, tracking number and barcode that goes onto the parcel. |
 | `get_delivery_label_formats` | yes | List the label sizes the given delivery services can print — the values accepted by get_order_delivery_labels' label_format. |
 
+## Pricing-strategies (`pricing-strategies.ts`)
+
+| Tool | Read-only | Description |
+| --- | --- | --- |
+| `list_pricing_strategies` | yes | List automatic pricing strategies (автостратегии): rules that move variant prices relative to Ozon/Wildberries prices by the price index (paginated). |
+| `get_pricing_strategy` | yes | Get a pricing strategy by ID: title, value, effect_direction, price_index_sources, dates, status and binding_mode. |
+| `list_pricing_strategy_objects` | yes | List the IDs of variants, categories or collections a pricing strategy applies to (paginated). |
+| `create_pricing_strategy` | no | Create an automatic pricing strategy that reprices variants against marketplace prices. |
+| `update_pricing_strategy` | no | Update a pricing strategy (plain JSON PATCH): send only the fields to change — title; value {value, type: PERCENT\|VALUE} — PERCENT 1-99 with SUBTRACT and 1-10000 with ADD, VALUE a positive whole number of rubles, "0" with ALIGN; effect_direction ADD (price above the marketplace), SUBTRACT (below) or ALIGN (equal); price_index_sources — one or more of ozon, wildberries; dates {start_date, optional end_date}; status ACTIVE\|INACTIVE; binding_mode ALL_VARIANTS\|SELECTED_VARIANTS. |
+| `pricing_strategy_action` | no | Archive a pricing strategy (it stops repricing, stays restorable; there is no delete) or unarchive it. |
+| `manage_pricing_strategy_objects` | no | Attach variants, categories or collections to a pricing strategy, or detach them, up to 500 IDs per request. |
+
 ## Products (`products.ts`)
 
 | Tool | Read-only | Description |
@@ -135,6 +147,10 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 | `get_product` | yes | Get a single product by its ID, including its category bindings. |
 | `create_product` | no | Create a new product. |
 | `update_product` | no | Update an existing product (plain JSON PATCH, not merge-patch). |
+| `bulk_create_products` | no | Create up to 50 products in one request; each item is a regular create_product body (category_ids required). |
+| `bulk_update_products` | no | Update up to 50 products in one request: each item is `id` plus the fields to change, with the same rules as update_product (omitted fields are kept; category_ids fully replaces the product's category list). |
+| `get_product_characteristic_settings` | yes | Get how the storefront card shows the values of a product's grouping characteristic when a buyer switches variants: display_type SELECT (dropdown, the default), TEXT (text buttons), COLOR (color swatches; unset colors render grey #C2C2C2) or IMAGE (thumbnails). |
+| `bulk_update_product_characteristic_settings` | no | Set how up to 50 product + grouping-characteristic pairs show their values in the storefront variant switcher. |
 | `bulk_update_card_slugs` | no | Change the URL identifier (slug) of up to 100 product cards in one synchronous, atomic request — the only way to change a card's storefront URL (update_variant has no slug field). |
 
 ## Promo codes (`promocodes.ts`)
@@ -144,7 +160,7 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 | `list_promocodes` | yes | List promocodes of the store filtered by status (paginated). |
 | `get_promocode` | yes | Get a single promocode by its ID (code, title, discount value, dates, type, usage limits). |
 | `create_promocode` | no | Create a new promocode. |
-| `update_promocode` | no | Update an existing promocode (plain application/json PATCH): send only the fields to change (code, title, discount_value, promocode_dates, status, binding_mode, limits, show_in_pdp, show_in_cart, subscribed_only). |
+| `update_promocode` | no | Update an existing promocode (plain application/json PATCH): send only the fields to change (code, title, discount_value, promocode_dates, status, binding_mode, limits, show_in_pdp, show_in_cart, show_in_checkout, subscribed_only). |
 | `manage_promocode_objects` | no | Attach objects to a promocode or detach them. |
 
 ## Similar-cards (`similar-cards.ts`)
@@ -162,7 +178,7 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 | --- | --- | --- |
 | `get_store` | yes | Get information about the current store (id, slug, b2c_url). |
 | `get_current_user` | yes | Get the user that owns the API token. |
-| `get_store_feeds` | yes | Get permanent links to the store's catalog feeds: ICML (RetailCRM), YML (Yandex Direct) and YML_GOODS (Yandex Tovary). |
+| `get_store_feeds` | yes | Get links to the store's published catalog feeds: ICML (RetailCRM), YML (Yandex Direct) and YML_GOODS (Yandex Tovary). |
 | `get_regions` | yes | Get the list of geographic regions (countries, regions, cities). |
 
 ## Variants (`variants.ts`)
@@ -174,6 +190,10 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 | `list_variant_links` | yes | Storefront page URLs of variants, ready to hand to a CMS, PIM or feed. |
 | `create_variant` | no | Create a new variant (sellable item) under an existing product. |
 | `update_variant` | no | Update an existing variant via JSON Merge Patch: send only the fields to change (e.g. pricing or stocks). |
+| `bulk_create_variants` | no | Create up to 50 variants in one request; each item is a regular create_variant body naming an existing product_id. |
+| `bulk_update_variants` | no | Update up to 50 variants in one request: each item is `id` plus the fields to change, with the same rules as update_variant — omitted fields are kept, and `media`, `stocks` and `characteristics` replace the whole list when sent. |
+| `get_variant_external_ids` | yes | Get a variant's identifiers in external systems (moysklad, 1C, wildberries, ozon, yml, yandex_market, external_store, external_store_api) — the link between a KIT variant and the same item in an accounting system, ERP or marketplace. |
+| `bulk_update_variant_external_ids` | no | Set or clear external-system identifiers of up to 50 variants in one atomic request — the way to map an existing KIT catalog to an accounting system (1C, MoySklad, ERP). |
 | `bulk_update_prices` | no | Update prices of up to 5000 variants in one synchronous, atomic request — the fast path for syncing a whole catalog instead of calling update_variant per item. |
 | `variant_action` | no | Archive a variant (soft delete: status becomes ARCHIVED, item is hidden from the storefront but restorable) or unarchive it (status becomes HIDDEN; publish it afterwards via update_variant). |
 
@@ -209,7 +229,7 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 
 ## Operation coverage
 
-**116 of 192 operations** have dedicated tools. The remaining 76 operations below are reachable via `kit_request` (discover them with `search_operations`, inspect with `get_operation_schema`).
+**135 of 209 operations** have dedicated tools. The remaining 74 operations below are reachable via `kit_request` (discover them with `search_operations`, inspect with `get_operation_schema`).
 
 ### Бейджи
 
@@ -259,6 +279,12 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 | `GetContextCollectionById` | GET | `/v1/context-collections/{id}` | Получение контекстной коллекции по ID |
 | `GetContextCollections` | GET | `/v1/context-collections` | Получение списка контекстных коллекций |
 | `UpdateContextCollection` | PATCH | `/v1/context-collections/{id}` | Обновление контекстной коллекции |
+
+### Магазин
+
+| Operation | Method | Path | Summary (RU) |
+| --- | --- | --- | --- |
+| `GetStoreFeeds` | GET | `/v1/store/feeds` | Получение ссылок на фиды каталога |
 
 ### Новости
 
@@ -310,8 +336,6 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 | Operation | Method | Path | Summary (RU) |
 | --- | --- | --- | --- |
 | `AddSimilarProductCards` | POST | `/v1/products/cards/{product_card_id}/similar/add` | Добавление похожих карточек товара |
-| `BulkCreateProducts` | POST | `/v1/products/bulk_create` | Массовое создание продуктов |
-| `BulkCreateVariants` | POST | `/v1/variants/bulk_create` | Массовое создание товаров |
 | `BulkUpdateStocks` | POST | `/v1/variants/stocks/bulk_update` | Массовое обновление остатков |
 | `CreateVariantAttachment` | POST | `/v1/variants/{id}/attachments` | Прикрепление документа к товару |
 | `DeleteSimilarProductCards` | POST | `/v1/products/cards/{product_card_id}/similar/remove` | Удаление похожих карточек товара |
@@ -320,7 +344,6 @@ The `mcp-yandex-kit` MCP server exposes **103 tools** for the Yandex KIT e-comme
 | `DeleteVariantExternalID` | DELETE | `/v1/variants/{id}/external_ids/{system_type}` | Удаление внешнего идентификатора |
 | `GetSimilarProductCardIDs` | GET | `/v1/products/cards/{product_card_id}/similar` | Получение списка похожих карточек товара |
 | `GetVariantAttachments` | GET | `/v1/variants/{id}/attachments` | Получение документов товара |
-| `GetVariantExternalIDs` | GET | `/v1/variants/{id}/external_ids` | Получение внешних идентификаторов товара |
 | `SetVariantExternalID` | PUT | `/v1/variants/{id}/external_ids/{system_type}` | Установка внешнего идентификатора |
 | `UpdateVariantAttachment` | PATCH | `/v1/variants/{id}/attachments/{file_id}` | Обновление документа товара |
 

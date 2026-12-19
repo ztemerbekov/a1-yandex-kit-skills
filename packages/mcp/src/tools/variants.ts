@@ -3,6 +3,8 @@ import { z } from "zod";
 import { KitValidationError, validateRequestBody, type KitClient } from "yandex-kit-core";
 
 import {
+  BULK_CREATE_DESCRIPTION,
+  BULK_UPDATE_DESCRIPTION,
   clampPerPage,
   COVERAGE_DESCRIPTION,
   CSV_FIELDS_DESCRIPTION,
@@ -12,6 +14,8 @@ import {
   fail,
   ok,
   READ_ONLY,
+  repeated,
+  repeatedFailure,
   statusesOutsideFilter,
   statusFilterIgnoredFailure,
   validationFailure,
@@ -269,10 +273,9 @@ export function registerVariantTools(server: McpServer, client: KitClient): void
         "and a video is accepted only when the same list carries at least one image — sending a " +
         "video alone wipes the images and fails. `stocks` and `characteristics` replace the whole " +
         "list too; rebuild them from a fresh get_variant, which IS the complete current state " +
-        "(an empty characteristics list is genuinely empty, nothing hidden). " +
-        'Call get_operation_schema("UpdateVariant") for the exact request shape — but ignore its ' +
-        "prose for `stocks`: upstream the spec pasted the media wording there, while the field " +
-        "still takes VariantStock entries (per-warehouse quantities).",
+        "(an empty characteristics list is genuinely empty, nothing hidden). For many variants " +
+        "use bulk_update_variants (50 per request). " +
+        'Call get_operation_schema("UpdateVariant") for the exact request shape.',
       inputSchema: {
         id: z.string().describe("Variant ID (UUID)."),
         variant: z
@@ -291,6 +294,167 @@ export function registerVariantTools(server: McpServer, client: KitClient): void
       if (!check.valid) return validationFailure(check.errors);
       try {
         return ok(await client.call("UpdateVariant", { pathParams: { id }, body: variant }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "bulk_create_variants",
+    {
+      title: "Bulk create variants",
+      description:
+        "Create up to 50 variants in one request; each item is a regular create_variant body " +
+        "naming an existing product_id. " +
+        BULK_CREATE_DESCRIPTION +
+        ' Call get_operation_schema("BulkCreateVariants") for the exact request shape.',
+      inputSchema: {
+        items: z
+          .array(z.record(z.unknown()))
+          .min(1)
+          .max(50)
+          .describe("1-50 variant records, each matching CreateVariantRequest (product_id required)."),
+      },
+    },
+    async ({ items }) => {
+      const body = { items };
+      const check = validateRequestBody("BulkCreateVariants", body);
+      if (!check.valid) return validationFailure(check.errors);
+      try {
+        return ok(await client.call("BulkCreateVariants", { body }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "bulk_update_variants",
+    {
+      title: "Bulk update variants",
+      description:
+        "Update up to 50 variants in one request: each item is `id` plus the fields to change, " +
+        "with the same rules as update_variant — omitted fields are kept, and `media`, `stocks` " +
+        "and `characteristics` replace the whole list when sent. For price-only or stock-only " +
+        "syncs prefer bulk_update_prices or BulkUpdateStocks via kit_request (5000 per request). " +
+        BULK_UPDATE_DESCRIPTION +
+        ' Call get_operation_schema("BulkUpdateVariants") for the exact request shape.',
+      inputSchema: {
+        items: z
+          .array(
+            z
+              .object({ id: z.string().describe("Variant ID (UUID). Must not repeat within a batch.") })
+              .passthrough()
+              .describe("Variant id plus UpdateVariantRequest fields; at least one field besides id."),
+          )
+          .min(1)
+          .max(50)
+          .describe("1-50 variant updates."),
+      },
+    },
+    async ({ items }) => {
+      if (items.some((item) => Object.keys(item).length < 2)) return emptyUpdateFailure();
+      const dupes = repeated(items.map((item) => item.id));
+      if (dupes.length > 0) return repeatedFailure("variant", dupes, "DUPLICATE_VARIANT_ID");
+      const body = { items };
+      const check = validateRequestBody("BulkUpdateVariants", body);
+      if (!check.valid) return validationFailure(check.errors);
+      try {
+        return ok(await client.call("BulkUpdateVariants", { body }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_variant_external_ids",
+    {
+      title: "Get variant external IDs",
+      description:
+        "Get a variant's identifiers in external systems (moysklad, 1C, wildberries, ozon, yml, " +
+        "yandex_market, external_store, external_store_api) — the link between a KIT variant " +
+        "and the same item in an accounting system, ERP or marketplace.",
+      annotations: READ_ONLY,
+      inputSchema: {
+        id: z.string().describe("Variant ID (UUID)."),
+      },
+    },
+    async ({ id }) => {
+      try {
+        return ok(await client.call("GetVariantExternalIDs", { pathParams: { id } }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "bulk_update_variant_external_ids",
+    {
+      title: "Bulk set or clear variant external IDs",
+      description:
+        "Set or clear external-system identifiers of up to 50 variants in one atomic request — " +
+        "the way to map an existing KIT catalog to an accounting system (1C, MoySklad, ERP). Per " +
+        "variant only the listed systems change: a string sets the ID, null removes the link. " +
+        "Any failing position rolls back the whole batch: 400 (validation) or 409 (an ID already " +
+        "taken by another variant in that system, or claimed for two variants in the batch); the " +
+        "error's `items` then gives each position's status — `error` with its errors, " +
+        "`not_applied` for positions rejected only because of another one. To move an ID from " +
+        "one variant to another, first clear it on the old variant in a separate request, then " +
+        "set it on the new one. Success returns `items` with status `applied` in request order.",
+      inputSchema: {
+        items: z
+          .array(
+            z.object({
+              variant_id: z.string().describe("Variant ID (UUID). Must not repeat within a batch."),
+              external_ids: z
+                .array(
+                  z.object({
+                    system_type: z
+                      .enum([
+                        "moysklad",
+                        "1C",
+                        "wildberries",
+                        "ozon",
+                        "yml",
+                        "yandex_market",
+                        "external_store",
+                        "external_store_api",
+                      ])
+                      .describe("External system; each may appear once per variant."),
+                    external_id: z
+                      .string()
+                      .min(1)
+                      .nullable()
+                      .describe("New identifier in that system, or null to remove the link."),
+                  }),
+                )
+                .min(1)
+                .max(8)
+                .describe("1-8 system updates for this variant."),
+            }),
+          )
+          .min(1)
+          .max(50)
+          .describe("1-50 variants."),
+      },
+    },
+    async ({ items }) => {
+      const dupes = repeated(items.map((item) => item.variant_id));
+      if (dupes.length > 0) return repeatedFailure("variant", dupes, "DUPLICATE_VARIANT_ID");
+      for (const item of items) {
+        const systems = repeated(item.external_ids.map((e) => e.system_type));
+        if (systems.length > 0) {
+          return repeatedFailure(`system of variant ${item.variant_id}`, systems, "DUPLICATE_SYSTEM_TYPE");
+        }
+      }
+      const body = { items };
+      const check = validateRequestBody("BulkUpdateVariantExternalIDs", body);
+      if (!check.valid) return validationFailure(check.errors);
+      try {
+        return ok(await client.call("BulkUpdateVariantExternalIDs", { body }));
       } catch (e) {
         return fail(e);
       }
@@ -339,24 +503,10 @@ export function registerVariantTools(server: McpServer, client: KitClient): void
       },
     },
     async ({ items }) => {
-      const seen = new Set<string>();
-      const duplicateSet = new Set<string>();
-      for (const item of items) {
-        if (seen.has(item.variant_id)) duplicateSet.add(item.variant_id);
-        seen.add(item.variant_id);
-      }
-      const duplicates = [...duplicateSet];
-      if (duplicates.length > 0) {
-        // The API rejects the entire batch for a repeated variant; catch it here
-        // so a 5000-item payload is not sent just to be refused.
-        return fail(
-          new KitValidationError(
-            `Each variant may appear only once in a batch; repeated: ${duplicates.join(", ")}.`,
-            [],
-            "DUPLICATE_VARIANT_ID",
-          ),
-        );
-      }
+      // The API rejects the entire batch for a repeated variant; catch it here
+      // so a 5000-item payload is not sent just to be refused.
+      const duplicates = repeated(items.map((item) => item.variant_id));
+      if (duplicates.length > 0) return repeatedFailure("variant", duplicates, "DUPLICATE_VARIANT_ID");
       const body = {
         items: items.map((item) => ({
           variant_id: item.variant_id,

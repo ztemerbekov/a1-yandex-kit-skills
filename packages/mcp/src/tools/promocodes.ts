@@ -129,8 +129,8 @@ export function registerPromocodeTools(server: McpServer, client: KitClient): vo
       description:
         "Update an existing promocode (plain application/json PATCH): send only the fields to change " +
         "(code, title, discount_value, promocode_dates, status, binding_mode, limits, " +
-        "show_in_pdp, show_in_cart, subscribed_only). An omitted show_in_cart or " +
-        "subscribed_only keeps its current value. " +
+        "show_in_pdp, show_in_cart, show_in_checkout, subscribed_only). An omitted show_in_cart, " +
+        "show_in_checkout or subscribed_only keeps its current value. " +
         'Call get_operation_schema("UpdatePromocode") for the exact request shape.',
       inputSchema: {
         id: z.string().describe("Promocode ID (UUID)."),

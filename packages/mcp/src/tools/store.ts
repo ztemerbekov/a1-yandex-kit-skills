@@ -45,16 +45,19 @@ export function registerStoreTools(server: McpServer, client: KitClient): void {
     {
       title: "Get store feeds",
       description:
-        "Get permanent links to the store's catalog feeds: ICML (RetailCRM), YML " +
-        "(Yandex Direct) and YML_GOODS (Yandex Tovary). A feed URL never changes when " +
-        "the feed content updates — fetch it once and download the feed by that URL on " +
-        "a schedule. Operation: GetStoreFeeds.",
+        "Get links to the store's published catalog feeds: ICML (RetailCRM), YML " +
+        "(Yandex Direct) and YML_GOODS (Yandex Tovary). YML_GOODS may come as one general " +
+        "feed (empty region_ids) or as regional feeds (region_ids from get_regions); after the " +
+        "store switches to regional feeds the general one disappears. An empty list means " +
+        "nothing is published. A feed URL never changes when its content updates — download " +
+        "it by that URL on a schedule, and re-read this list periodically to catch new feeds. " +
+        "Operation: GetStoreFeedsV2.",
       annotations: READ_ONLY,
       inputSchema: {},
     },
     async () => {
       try {
-        return ok(await client.call("GetStoreFeeds"));
+        return ok(await client.call("GetStoreFeedsV2"));
       } catch (e) {
         return fail(e);
       }

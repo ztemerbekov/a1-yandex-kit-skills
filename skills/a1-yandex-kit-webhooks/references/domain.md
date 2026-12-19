@@ -47,5 +47,10 @@ Key facts:
   the list endpoints, never assume the callback stream is complete.
 - `ValidateWebhook` asks the API to POST a `WEBHOOK_VALIDATE` event to your URL — use it
   to test reachability after deploying the receiver.
+- **Delivery monitoring is cabinet-only.** The cabinet's API settings have a «Вебхуки»
+  section: active subscriptions, events that failed to deliver with the reason, and manual
+  redelivery of one or all failed events — so after an outage of the receiver the owner can
+  resend missed events there without support. The API has no delivery log or redelivery
+  endpoint; from the API side, reconcile through the list endpoints.
 
 For authentication (`Authorization: Bearer <token>`), the base URL (`https://api.kit.yandex.net`, all paths under `/v1/`), the 3 rps rate limit and the `{code, message, trace_id}` error contract, see the `a1-yandex-kit` skill. Its Boundaries section also maps what the public API cannot do at all (refunds, reviews, feed import, acquiring setup) and where in the cabinet to send the owner instead.

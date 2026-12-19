@@ -43,10 +43,17 @@ function failText(err: unknown): ToolResult {
     if (err.traceId) payload.traceId = err.traceId;
     // Bulk operations (BulkOperationError) name every offending item in `errors`;
     // without them the caller cannot tell which variant or card to fix.
-    const itemErrors = (err.details as { errors?: unknown } | null | undefined)?.errors;
+    const details = err.details as { errors?: unknown; items?: unknown } | null | undefined;
+    const itemErrors = details?.errors;
     if (Array.isArray(itemErrors) && itemErrors.length > 0) {
       payload.errors = itemErrors.slice(0, MAX_ITEM_ERRORS);
       if (itemErrors.length > MAX_ITEM_ERRORS) payload.errors_total = itemErrors.length;
+    }
+    // BulkUpdateVariantExternalIDs reports per-position results in `items` instead.
+    const itemResults = details?.items;
+    if (Array.isArray(itemResults) && itemResults.length > 0) {
+      payload.items = itemResults.slice(0, MAX_ITEM_ERRORS);
+      if (itemResults.length > MAX_ITEM_ERRORS) payload.items_total = itemResults.length;
     }
   } else if (err instanceof KitValidationError) {
     // Local (pre-network) failure: code but no HTTP status/traceId.
@@ -104,6 +111,40 @@ function mutationFailureMetadata(err: unknown): Record<string, unknown> | undefi
 export function validationFailure(errors: string[]): ToolResult {
   return fail(
     new KitValidationError(`Request body failed schema validation: ${errors.join("; ")}`, errors),
+  );
+}
+
+export const BULK_CREATE_DESCRIPTION =
+  "NOT atomic and NOT idempotent: each item succeeds or fails on its own, and the 200 response " +
+  "lists, in request order, an `id` or an `error` per item. Resending a batch creates every " +
+  "already-successful item again (products cannot be deleted), so never resend a whole batch: " +
+  "resend only the items that carry an `error`. After an uncertain outcome (timeout, lost " +
+  "response) read the catalog back before any new write.";
+
+export const BULK_UPDATE_DESCRIPTION =
+  "Synchronous and atomic: one invalid item or a repeated id rejects the whole batch with 400 " +
+  "and NOTHING is applied; `errors` then names the offending positions (index from 0, id, code, " +
+  "message) when an error maps to an item. Success returns {\"ok\":true}.";
+
+/** Values that occur more than once, in first-repeat order. */
+export function repeated(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const dupes = new Set<string>();
+  for (const value of values) {
+    if (seen.has(value)) dupes.add(value);
+    seen.add(value);
+  }
+  return [...dupes];
+}
+
+/** A batch repeats an ID the API accepts only once; nothing was sent. */
+export function repeatedFailure(what: string, values: readonly string[], code: string): ToolResult {
+  return fail(
+    new KitValidationError(
+      `Each ${what} may appear only once in a batch; repeated: ${values.join(", ")}.`,
+      [],
+      code,
+    ),
   );
 }
 

@@ -2,7 +2,7 @@
 
 # A1 Yandex KIT — Promotions — endpoints
 
-## Endpoints (50 operations)
+## Endpoints (61 operations)
 
 ### Скидки
 
@@ -78,3 +78,19 @@
 | GET | `/v1/bundles/{id}/components/{component_id}/collections` | `GetBundleComponentCollectionIDs` | Получение коллекций компонента набора |
 | POST | `/v1/bundles/{id}/components/{component_id}/objects/add` | `AddBundleComponentObjects` | Добавление объектов в компонент набора |
 | POST | `/v1/bundles/{id}/components/{component_id}/objects/remove` | `RemoveBundleComponentObjects` | Удаление объектов из компонента набора |
+
+### Стратегии ценообразования
+
+| Method | Path | OperationId | Summary (RU) |
+| --- | --- | --- | --- |
+| GET | `/v1/pricing-strategies` | `GetPricingStrategies` | Получение списка стратегий ценообразования |
+| POST | `/v1/pricing-strategies` | `CreatePricingStrategy` | Создание стратегии ценообразования |
+| GET | `/v1/pricing-strategies/{id}` | `GetPricingStrategy` | Получение стратегии ценообразования по ID |
+| PATCH | `/v1/pricing-strategies/{id}` | `UpdatePricingStrategy` | Обновление стратегии ценообразования |
+| GET | `/v1/pricing-strategies/{id}/categories` | `GetPricingStrategyCategoryIDs` | Получение идентификаторов категорий для которых применяется стратегия |
+| GET | `/v1/pricing-strategies/{id}/collections` | `GetPricingStrategyCollectionIDs` | Получение идентификаторов коллекций, к которым применяется стратегия. |
+| GET | `/v1/pricing-strategies/{id}/variants` | `GetPricingStrategyVariantIDs` | Получение уникальных идентификаторов товаров стратегии |
+| POST | `/v1/pricing-strategies/{id}/archive` | `ArchivePricingStrategy` | Архивация стратегии |
+| POST | `/v1/pricing-strategies/{id}/unarchive` | `UnarchivePricingStrategy` | Разархивация стратегии |
+| POST | `/v1/pricing-strategies/{id}/objects/add` | `AddPricingStrategyObjects` | Добавление объектов в стратегию |
+| POST | `/v1/pricing-strategies/{id}/objects/remove` | `RemovePricingStrategyObjects` | Удаление объектов из стратегии |

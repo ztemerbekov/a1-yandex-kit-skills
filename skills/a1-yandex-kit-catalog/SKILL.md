@@ -1,11 +1,11 @@
 ---
 name: a1-yandex-kit-catalog
-description: "Manage the Yandex KIT store catalog over its REST API: products, variants (SKUs, prices, stocks), bulk price/stock sync, variant documents (attachments), categories, characteristics (including groups and colors), product videos, collections, context collections and badges. Use when creating, updating, archiving or querying catalog entities in a Yandex KIT store, when exporting storefront links of products to a CMS, PIM or feed, or when changing a product card's URL (slug). Russian triggers include: «заведи товар», «обнови цены», «загрузи остатки», «поменяй категорию», «добавь видео к товару», «синхронизируй каталог», «дай ссылку на товар», «выгрузи ссылки на товары», «поменяй адрес карточки», «смени URL товара»."
+description: "Manage the Yandex KIT store catalog over its REST API: products, variants (SKUs, prices, stocks), bulk price/stock sync, variant documents (attachments), categories, characteristics (including groups and colors), product videos, collections, context collections and badges. Use when creating, updating, archiving or querying catalog entities in a Yandex KIT store, when syncing a catalog with 1C, ERP or PIM (bulk create/update, external IDs), when exporting storefront links of products to a CMS, PIM or feed, when changing a product card's URL (slug) or how the card switches between variants. Russian triggers include: «заведи товар», «обнови цены», «загрузи остатки», «поменяй категорию», «добавь видео к товару», «синхронизируй каталог», «свяжи товары с 1С», «дай ссылку на товар», «выгрузи ссылки на товары», «поменяй адрес карточки», «смени URL товара», «покажи размеры кнопками»."
 compatibility: "Requires Node.js >= 20"
 allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
-  version: "1.15.0"
+  version: "1.16.0"
 ---
 
 # A1 Yandex KIT — Catalog
@@ -101,19 +101,23 @@ Load only the page the task needs:
   identifiers, content types, lifecycle rules and edge cases. Read it before
   planning any write.
 - [`references/endpoints.md`](references/endpoints.md) — the full operation
-  tables of this domain (83 operations: method, path, operationId,
+  tables of this domain (88 operations: method, path, operationId,
   Russian summary). Load it when you need an exact path or operationId.
 
 ## Related MCP tools
 
 Curated `mcp-yandex-kit` tools for these tags (the server also exposes the meta trio —
 `search_operations`, `get_operation_schema`, `kit_request` — reaching all
-192 operations):
+209 operations):
 
 - `list_products` — List product records (paginated); for export requests, use this for explicit raw product-group or catalog-structure dumps.
 - `get_product` — Get a single product by its ID, including its category bindings.
 - `create_product` — Create a new product.
 - `update_product` — Update an existing product (plain JSON PATCH, not merge-patch).
+- `bulk_create_products` — Create up to 50 products in one request; each item is a regular create_product body (category_ids required).
+- `bulk_update_products` — Update up to 50 products in one request: each item is `id` plus the fields to change, with the same rules as update_product (omitted fields are kept; category_ids fully replaces the product's category list).
+- `get_product_characteristic_settings` — Get how the storefront card shows the values of a product's grouping characteristic when a buyer switches variants: display_type SELECT (dropdown, the default), TEXT (text buttons), COLOR (color swatches; unset colors render grey #C2C2C2) or IMAGE (thumbnails).
+- `bulk_update_product_characteristic_settings` — Set how up to 50 product + grouping-characteristic pairs show their values in the storefront variant switcher.
 - `bulk_update_card_slugs` — Change the URL identifier (slug) of up to 100 product cards in one synchronous, atomic request — the only way to change a card's storefront URL (update_variant has no slug field).
 - `get_similar_cards` — Get the similar-products settings of a product card (the API docs now call this feature «дополнительные товары» / additional products — same /v1/similar-cards endpoints): its binding_mode plus the bound objects for that mode — product_card_ids for SELECTED_CARDS, category_ids and collection_ids for SELECTED_CATEGORIES_COLLECTIONS, none for ALL_VARIANTS (up to 500 IDs each).
 - `set_similar_cards_mode` — Create the similar-products («дополнительные товары») settings of a product card (action="create"; 409 if they already exist) or change the binding mode of existing ones (action="update"; 404 if there are none — check with get_similar_cards).
@@ -124,6 +128,10 @@ Curated `mcp-yandex-kit` tools for these tags (the server also exposes the meta 
 - `list_variant_links` — Storefront page URLs of variants, ready to hand to a CMS, PIM or feed.
 - `create_variant` — Create a new variant (sellable item) under an existing product.
 - `update_variant` — Update an existing variant via JSON Merge Patch: send only the fields to change (e.g. pricing or stocks).
+- `bulk_create_variants` — Create up to 50 variants in one request; each item is a regular create_variant body naming an existing product_id.
+- `bulk_update_variants` — Update up to 50 variants in one request: each item is `id` plus the fields to change, with the same rules as update_variant — omitted fields are kept, and `media`, `stocks` and `characteristics` replace the whole list when sent.
+- `get_variant_external_ids` — Get a variant's identifiers in external systems (moysklad, 1C, wildberries, ozon, yml, yandex_market, external_store, external_store_api) — the link between a KIT variant and the same item in an accounting system, ERP or marketplace.
+- `bulk_update_variant_external_ids` — Set or clear external-system identifiers of up to 50 variants in one atomic request — the way to map an existing KIT catalog to an accounting system (1C, MoySklad, ERP).
 - `bulk_update_prices` — Update prices of up to 5000 variants in one synchronous, atomic request — the fast path for syncing a whole catalog instead of calling update_variant per item.
 - `variant_action` — Archive a variant (soft delete: status becomes ARCHIVED, item is hidden from the storefront but restorable) or unarchive it (status becomes HIDDEN; publish it afterwards via update_variant).
 - `list_categories` — List product categories of the store (paginated).

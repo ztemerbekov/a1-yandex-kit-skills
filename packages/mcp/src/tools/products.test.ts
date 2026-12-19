@@ -289,3 +289,85 @@ test("fail() caps per-item errors at 50 and reports errors_total", async () => {
   assert.deepEqual(payload.errors[0], errors[0]);
   assert.equal(payload.errors_total, 73);
 });
+
+const P1 = "019b21d9-c5d9-777d-80bd-d67c664bc6d1";
+const P2 = "019b21d9-c5d9-777d-80bd-d67c664bc6d2";
+const C1 = "019b21d9-c5d9-777d-80bd-d67c664bc6c1";
+
+test("bulk_create_products POSTs the batch and returns the per-item results", async () => {
+  const results = { items: [{ id: P1 }, { error: { code: "VALIDATION_ERROR", message: "x" } }] };
+  const { calls, mcp } = await setup(results);
+  const res = await mcp.callTool({
+    name: "bulk_create_products",
+    arguments: { items: [{ category_ids: [C1] }, { category_ids: [C1] }] },
+  });
+  assert.equal((res as { isError?: boolean }).isError, undefined);
+  assert.deepEqual(JSON.parse(resultText(res)), results);
+  assert.equal(new URL(calls[0]!.url).pathname, "/v1/products/bulk_create");
+  assert.equal(calls[0]!.init?.method, "POST");
+});
+
+test("bulk_update_products POSTs id plus fields and maps 204 to {ok:true}", async () => {
+  const { calls, mcp } = await setup(null, 204);
+  const items = [{ id: P1, category_ids: [C1] }, { id: P2, category_ids: [C1] }];
+  const res = await mcp.callTool({ name: "bulk_update_products", arguments: { items } });
+  assert.deepEqual(JSON.parse(resultText(res)), { ok: true });
+  assert.equal(new URL(calls[0]!.url).pathname, "/v1/products/bulk_update");
+  assert.deepEqual(JSON.parse(String(calls[0]!.init?.body)), { items });
+});
+
+test("bulk_update_products rejects an id-only item and a repeated id without a network call", async () => {
+  const { calls, mcp } = await setup();
+  const empty = await mcp.callTool({ name: "bulk_update_products", arguments: { items: [{ id: P1 }] } });
+  assert.equal(JSON.parse(resultText(empty)).code, "EMPTY_UPDATE_BODY");
+  const dupe = await mcp.callTool({
+    name: "bulk_update_products",
+    arguments: { items: [{ id: P1, category_ids: [C1] }, { id: P1, category_ids: [C1] }] },
+  });
+  assert.equal(JSON.parse(resultText(dupe)).code, "DUPLICATE_PRODUCT_ID");
+  assert.equal(calls.length, 0);
+});
+
+test("bulk_update_products surfaces the indexed item errors of a rejected batch", async () => {
+  const itemError = { index: 1, id: P2, code: "PRODUCT_NOT_FOUND", message: "not found" };
+  const { mcp } = await setup({ code: "VALIDATION_ERROR", message: "Bulk failed", errors: [itemError] }, 400);
+  const res = await mcp.callTool({
+    name: "bulk_update_products",
+    arguments: { items: [{ id: P1, category_ids: [C1] }, { id: P2, category_ids: [C1] }] },
+  });
+  assert.deepEqual(JSON.parse(resultText(res)).errors, [itemError]);
+});
+
+test("get_product_characteristic_settings reads the per-product display settings", async () => {
+  const { calls, mcp } = await setup({ display_type: "TEXT" });
+  await mcp.callTool({
+    name: "get_product_characteristic_settings",
+    arguments: { product_id: P1, characteristic_id: C1 },
+  });
+  assert.equal(new URL(calls[0]!.url).pathname, `/v1/products/${P1}/characteristics/${C1}/settings`);
+});
+
+test("bulk_update_product_characteristic_settings sends the batch and refuses empty or repeated pairs", async () => {
+  const { calls, mcp } = await setup(null, 204);
+  const empty = await mcp.callTool({
+    name: "bulk_update_product_characteristic_settings",
+    arguments: { items: [{ product_id: P1, characteristic_id: C1 }] },
+  });
+  assert.equal(JSON.parse(resultText(empty)).code, "EMPTY_UPDATE_BODY");
+  const pair = { product_id: P1, characteristic_id: C1, display_type: "COLOR" };
+  const dupe = await mcp.callTool({
+    name: "bulk_update_product_characteristic_settings",
+    arguments: { items: [pair, { ...pair, display_type: "TEXT" }] },
+  });
+  assert.equal(JSON.parse(resultText(dupe)).code, "DUPLICATE_ITEM");
+  assert.equal(calls.length, 0);
+
+  const items = [
+    { product_id: P1, characteristic_id: C1, display_type: "IMAGE", display_values: [{ value: "Red" }] },
+    { product_id: P2, characteristic_id: C1, display_type: "TEXT" },
+  ];
+  const res = await mcp.callTool({ name: "bulk_update_product_characteristic_settings", arguments: { items } });
+  assert.deepEqual(JSON.parse(resultText(res)), { ok: true });
+  assert.equal(new URL(calls[0]!.url).pathname, "/v1/products/characteristics/settings/bulk_update");
+  assert.deepEqual(JSON.parse(String(calls[0]!.init?.body)), { items });
+});

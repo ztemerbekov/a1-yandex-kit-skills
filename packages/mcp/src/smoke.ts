@@ -252,6 +252,23 @@ async function main(): Promise<void> {
         }`,
   );
 
+  // Second 2026-12 update: pricing strategies and regional feeds.
+  const strategies = await client.call<{ total_count?: number; strategies?: unknown[] }>(
+    "GetPricingStrategies",
+    { query: { page: 1, per_page: 1, status: ["ACTIVE", "INACTIVE", "ARCHIVED"] } },
+  );
+  console.log(
+    `pricing strategies: total=${strategies?.total_count ?? "?"} fetched=${strategies?.strategies?.length ?? 0}`,
+  );
+  const feeds = await client.call<{ feeds?: Array<{ type?: string; region_ids?: unknown }> }>(
+    "GetStoreFeedsV2",
+  );
+  console.log(
+    `feeds v2: ${(feeds?.feeds ?? [])
+      .map((f) => `${f.type}${Array.isArray(f.region_ids) ? `[${f.region_ids.length} regions]` : "[region_ids MISSING]"}`)
+      .join(", ") || "none published"}`,
+  );
+
   console.log("smoke OK");
 }
 

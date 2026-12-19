@@ -13,8 +13,9 @@ group holds the discount rules plus its codes — type `SINGLE` (one shared code
 `/v1/promocode_groups/{group_id}/codes`). Both promocodes and groups carry
 `subscribed_only` (only buyers subscribed to the store's promotional emails may use the
 code; default `false`) and `show_in_cart` (offer the code among the cart's suggestions;
-defaults to `show_in_pdp`). End-of-life differs per kind — **only
-discounts and bundles can be archived** (`ArchiveDiscount`/`UnarchiveDiscount`, status
+defaults to `show_in_pdp`); updates also take `show_in_checkout` (offer the code at
+checkout; omitted keeps the current value). End-of-life differs per kind — **only
+discounts, bundles and pricing strategies can be archived** (`ArchiveDiscount`/`UnarchiveDiscount`, status
 `ACTIVE`/`INACTIVE`/`ARCHIVED`; archived discounts stop applying but stay
 restorable; bundles below). Promocodes and gifts have no archive endpoints and only two statuses,
 `ACTIVE`/`INACTIVE` — pause them by PATCHing `status` to `INACTIVE` via
@@ -48,5 +49,19 @@ them to the new IDs. Statuses are `ACTIVE`/`INACTIVE`/`ARCHIVED`: `ArchiveBundle
 `UnarchiveBundle` brings the bundle back as `INACTIVE` (activate it with a PATCH), and
 there is no delete. `GetBundles` without a `status` filter omits archived bundles.
 `usage_count` counts discount applications — two bundles in one order count twice.
+
+Pricing strategies (автостратегии, `/v1/pricing-strategies`) reprice variants against
+marketplace prices from the price index: `price_index_sources` names `ozon` and/or
+`wildberries`, `effect_direction` is `ADD` (above the marketplace), `SUBTRACT` (below)
+or `ALIGN` (equal), and `value` is `{value, type}` — `PERCENT` 1-99 with `SUBTRACT` and
+1-10000 with `ADD`, `VALUE` a positive whole number of rubles, `"0"` with `ALIGN`. The
+rest follows discounts: `dates`, status `ACTIVE`/`INACTIVE`/`ARCHIVED`,
+`binding_mode` `ALL_VARIANTS` or `SELECTED_VARIANTS`, objects via `.../objects/add` and
+`.../objects/remove` (up to 500 IDs; variants or categories+collections, never both) and read
+back from `.../variants`, `.../categories`, `.../collections`. `UpdatePricingStrategy` is a
+plain JSON PATCH — `status: ACTIVE` switches the strategy on, `INACTIVE` off; archive and
+unarchive are separate calls and there is no delete. `GetPricingStrategies` without a status
+filter omits archived strategies. Create a selective strategy `INACTIVE`, bind, verify the
+bound objects, then activate: an active strategy changes real storefront prices.
 
 For authentication (`Authorization: Bearer <token>`), the base URL (`https://api.kit.yandex.net`, all paths under `/v1/`), the 3 rps rate limit and the `{code, message, trace_id}` error contract, see the `a1-yandex-kit` skill. Its Boundaries section also maps what the public API cannot do at all (refunds, reviews, feed import, acquiring setup) and where in the cabinet to send the owner instead.

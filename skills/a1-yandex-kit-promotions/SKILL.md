@@ -1,11 +1,11 @@
 ---
 name: a1-yandex-kit-promotions
-description: "Manage promotions in a Yandex KIT store over its REST API: discounts, promo codes, promocode groups (shared codes and single-use coupon batches), gifts and bundles (наборы — a discount on products bought together). Use when creating or updating discounts, promocodes, promocode groups, gifts or bundles, or when binding them to products, categories or collections. Russian triggers include: «создай скидку», «сделай промокод», «выпусти партию промокодов», «добавь подарок к товару», «собери набор со скидкой», «останови акцию»."
+description: "Manage promotions and pricing in a Yandex KIT store over its REST API: discounts, promo codes, promocode groups (shared codes and single-use coupon batches), gifts, bundles (наборы — a discount on products bought together) and automatic pricing strategies (repricing against Ozon/Wildberries by the price index). Use when creating or updating discounts, promocodes, promocode groups, gifts, bundles or pricing strategies, or when binding them to products, categories or collections. Russian triggers include: «создай скидку», «сделай промокод», «выпусти партию промокодов», «добавь подарок к товару», «собери набор со скидкой», «останови акцию», «настрой автостратегию», «держи цену ниже Ozon»."
 compatibility: "Requires Node.js >= 20"
 allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
-  version: "1.15.0"
+  version: "1.16.0"
 ---
 
 # A1 Yandex KIT — Promotions
@@ -36,10 +36,11 @@ decision, value or authorization required for the next step.
 Apply this boundary in reasoning; client-side text filtering is not the control.
 
 Covers the promotions domain of the Yandex KIT e-commerce API — tags: Скидки,
-Промокоды, Группы промокодов, Подарки, Наборы. Promotions are created first and then bound to
-objects, and their lifecycle differs per kind — only discounts and bundles can be archived,
-and some deletes are permanent. Read [`references/domain.md`](references/domain.md)
-before any write: binding rules, status models and irreversible deletes live there.
+Промокоды, Группы промокодов, Подарки, Наборы, Стратегии ценообразования. Promotions are
+created first and then bound to objects, and their lifecycle differs per kind — only
+discounts, bundles and pricing strategies can be archived, and some deletes are permanent.
+Read [`references/domain.md`](references/domain.md) before any write: binding rules,
+status models and irreversible deletes live there.
 
 ## Workflow
 
@@ -73,7 +74,7 @@ Run the bundled scripts from this skill's directory — they are self-contained
 
 4. **Execute** the operation:
 
-   - prefer the matching `mcp-yandex-kit` MCP tool from «Related MCP tools» below (e.g. `create_discount`, `manage_promocode_objects`, `create_bundle`);
+   - prefer the matching `mcp-yandex-kit` MCP tool from «Related MCP tools» below (e.g. `create_discount`, `manage_promocode_objects`, `create_bundle`, `create_pricing_strategy`);
    - any operation without a dedicated tool: the `kit_request` MCP tool — it validates
      the body against the same schema before sending;
    - or plain HTTP:
@@ -97,14 +98,14 @@ Load only the page the task needs:
   identifiers, content types, lifecycle rules and edge cases. Read it before
   planning any write.
 - [`references/endpoints.md`](references/endpoints.md) — the full operation
-  tables of this domain (50 operations: method, path, operationId,
+  tables of this domain (61 operations: method, path, operationId,
   Russian summary). Load it when you need an exact path or operationId.
 
 ## Related MCP tools
 
 Curated `mcp-yandex-kit` tools for these tags (the server also exposes the meta trio —
 `search_operations`, `get_operation_schema`, `kit_request` — reaching all
-192 operations):
+209 operations):
 
 - `list_discounts` — List discounts of the store filtered by status (paginated).
 - `get_discount` — Get a single discount by its ID (title, value, dates, status, binding mode).
@@ -115,7 +116,7 @@ Curated `mcp-yandex-kit` tools for these tags (the server also exposes the meta 
 - `list_promocodes` — List promocodes of the store filtered by status (paginated).
 - `get_promocode` — Get a single promocode by its ID (code, title, discount value, dates, type, usage limits).
 - `create_promocode` — Create a new promocode.
-- `update_promocode` — Update an existing promocode (plain application/json PATCH): send only the fields to change (code, title, discount_value, promocode_dates, status, binding_mode, limits, show_in_pdp, show_in_cart, subscribed_only).
+- `update_promocode` — Update an existing promocode (plain application/json PATCH): send only the fields to change (code, title, discount_value, promocode_dates, status, binding_mode, limits, show_in_pdp, show_in_cart, show_in_checkout, subscribed_only).
 - `manage_promocode_objects` — Attach objects to a promocode or detach them.
 - `list_bundles` — List the store's bundles (наборы: a percent discount on a set of products bought together), newest first by default (paginated).
 - `get_bundle` — Get a bundle by its ID: title, description, discount (percent), discount_mode, bundle_dates, status, type, quantity, usage_count (how many times the discount was applied), slug, SEO fields and its components (id, component_type, min_sum, display_sequence).
@@ -123,5 +124,12 @@ Curated `mcp-yandex-kit` tools for these tags (the server also exposes the meta 
 - `update_bundle` — Update a bundle (plain application/json PATCH): send only the fields to change — title, description, discount, discount_mode, bundle_dates, status (ACTIVE\|INACTIVE; archive with bundle_action), quantity, type, components, slug, seo_title, seo_description.
 - `bundle_action` — Archive a bundle (soft delete: status becomes ARCHIVED, the discount stops applying, the bundle stays restorable) or unarchive it — it comes back INACTIVE, so activate it afterwards with update_bundle status ACTIVE.
 - `manage_bundle_component_objects` — Bind objects to a bundle component or unbind them (up to 500 IDs per call).
+- `list_pricing_strategies` — List automatic pricing strategies (автостратегии): rules that move variant prices relative to Ozon/Wildberries prices by the price index (paginated).
+- `get_pricing_strategy` — Get a pricing strategy by ID: title, value, effect_direction, price_index_sources, dates, status and binding_mode.
+- `list_pricing_strategy_objects` — List the IDs of variants, categories or collections a pricing strategy applies to (paginated).
+- `create_pricing_strategy` — Create an automatic pricing strategy that reprices variants against marketplace prices.
+- `update_pricing_strategy` — Update a pricing strategy (plain JSON PATCH): send only the fields to change — title; value {value, type: PERCENT\|VALUE} — PERCENT 1-99 with SUBTRACT and 1-10000 with ADD, VALUE a positive whole number of rubles, "0" with ALIGN; effect_direction ADD (price above the marketplace), SUBTRACT (below) or ALIGN (equal); price_index_sources — one or more of ozon, wildberries; dates {start_date, optional end_date}; status ACTIVE\|INACTIVE; binding_mode ALL_VARIANTS\|SELECTED_VARIANTS.
+- `pricing_strategy_action` — Archive a pricing strategy (it stops repricing, stays restorable; there is no delete) or unarchive it.
+- `manage_pricing_strategy_objects` — Attach variants, categories or collections to a pricing strategy, or detach them, up to 500 IDs per request.
 
 Подарки (gifts) and Группы промокодов have no dedicated tools — manage them through `search_operations` + `kit_request`.

@@ -103,7 +103,41 @@ every variant names an existing `product_id`) and are **not atomic** — the 200
 lists an `id` or an `error` per item in request order, and one failed item does not stop
 the rest. A repeated request creates the successful items again, and products cannot be
 deleted, so never resend a whole batch: read the per-item results and resend only the
-failed items; after an uncertain outcome reconcile against the catalog first.
+failed items; after an uncertain outcome reconcile against the catalog first. MCP tools:
+`bulk_create_products`, `bulk_create_variants`.
+
+Bulk updates of whole records are atomic: `POST /v1/products/bulk_update` and
+`POST /v1/variants/bulk_update` (`bulk_update_products`, `bulk_update_variants`) take up
+to **50 items**, each an `id` plus the fields to change under the same rules as the single
+PATCH (so `media`, `stocks` and `characteristics` still replace whole lists). One bad item
+or a repeated `id` rejects the batch with 400 and applies nothing; `errors` names each
+offending position by `index` (from 0) when it can. For price-only or stock-only syncs the
+5000-item endpoints above stay the faster path.
+
+External IDs link a variant to the same item in another system (`system_type`:
+`moysklad`, `1C`, `wildberries`, `ozon`, `yml`, `yandex_market`, `external_store`,
+`external_store_api`). Read them per variant with `GET /v1/variants/{id}/external_ids`
+(`get_variant_external_ids`); set or clear them for up to **50 variants** with
+`POST /v1/variants/external_ids/bulk_update` (`bulk_update_variant_external_ids`): per
+variant only the listed systems change, a string sets the ID, `null` removes the link. The
+request is atomic — 400 or 409 (ID taken by another variant, or claimed twice in the batch)
+rolls back everything, and `items` gives each position `applied`, `error` or
+`not_applied` (rejected only because of another position). An ID held by another variant
+moves in two requests: clear it there first, then set it on the new variant. To map an
+existing catalog to an accounting system, match by SKU, then write the IDs in batches of 50.
+
+The storefront card switches between variants by the product's **grouping
+characteristics**; how each one is shown is a per-product setting:
+`GET /v1/products/{product_id}/characteristics/{characteristic_id}/settings`
+(`get_product_characteristic_settings`) and, for up to **50** product + characteristic
+pairs, `POST /v1/products/characteristics/settings/bulk_update`
+(`bulk_update_product_characteristic_settings`). `display_type` is `SELECT` (dropdown,
+default), `TEXT` (buttons — sizes), `COLOR` (swatches from the characteristic's colors,
+grey `#C2C2C2` when unset) or `IMAGE` (thumbnails — models); in `display_values` a value
+with a `file_id` gets that image (no SVG), a value without one falls back to the variant's
+first photo. Only passed settings change, grouping and card splitting stay as they are, and
+the batch is atomic (`CHARACTERISTIC_NOT_GROUPING`, `FILE_NOT_FOUND`,
+`INVALID_FILE_TYPE` and other item codes in `errors`).
 
 A product card's URL identifier (slug) changes only through
 `POST /v1/products/cards/slugs/bulk_update` (`BulkUpdateProductCardSlugs`, MCP tool
