@@ -12,8 +12,6 @@ First read the repo contract: ../../CLAUDE.md.
   belong to `a1-yandex-kit-catalog`.
 - Claim clean coverage from a partial read. The review reads every order page
   up to `total_count`; a failed page turns into an exact coverage statement.
-- Retry a mutation after timeout/5xx/abort — one attempt, then report the
-  outcome as completed, failed or ambiguous.
 - Promise operations the KIT API lacks: refunds, arbitrary order/payment/
   delivery statuses, contacting the client, detecting «непросмотренные заказы»
   (no read/unread field exists).
@@ -23,7 +21,7 @@ First read the repo contract: ../../CLAUDE.md.
 - The 8-step review workflow order and the distinction between confirmed
   findings and «Требует проверки» (promo overlap, webhook event coverage).
 - Russian report vocabulary: «Текущий операционный статус» / «Срочный
-  операционный срез», the Выполнено/Не выполнено/Неоднозначно counters, and
+  операционный срез», the Выполнено/Не выполнено counters, and
   the closing line about the missing order-view flag.
 - The link to `../a1-yandex-kit/references/merchant-communication.md`.
 - `metadata.version` is bumped by hand (see CLAUDE.md «Version sync»).

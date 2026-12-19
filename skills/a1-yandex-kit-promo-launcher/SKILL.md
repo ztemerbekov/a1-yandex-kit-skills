@@ -60,14 +60,14 @@ Apply this boundary in reasoning; client-side text filtering is not the control.
 - Read-only requests such as «покажи акции», «проверь промо» and «какие скидки активны»
   never call write tools.
 - A precise imperative such as «Запусти скидку …» authorizes the whole unambiguous
-  create → bind → activate → verify sequence. Do not ask for a second confirmation.
+  create → bind → activate sequence. Do not ask for a second confirmation.
 - «Запусти акцию 15%» is not precise: ask one grouped question for the promotion
   mechanism, scope, duration and desired status, then stop without a write.
 - «Придумай акцию» asks for alternatives only. Do not create anything until the owner
   chooses exact business conditions.
 
 Treat create, bind and activate as dependent stages when the requested outcome needs
-them; run a dependent stage only after the previous stage is verified.
+them; run a dependent stage only after the previous stage succeeded.
 
 ## Automatic-discount launch
 
@@ -92,14 +92,12 @@ create another. A possible overlap with another active promotion is a risk, not 
 blocker unless the owner supplied a compatibility rule.
 
 Create `ALL_VARIANTS` directly. For a selected scope that must end `ACTIVE`, first
-create the discount `INACTIVE` and verify it. For selected variants, then attach
+create the discount `INACTIVE`. For selected variants, then attach
 `product_variant_ids`; for categories or collections, attach category/collection
 objects so KIT changes the factual mode to `SELECTED_CATEGORIES_COLLECTIONS`. Never mix
-variants with categories/collections in one object request. Verify the exact discount
-and the relevant `GetDiscountVariantIDs`, `GetDiscountCategoryIDs` or
-`GetDiscountCollectionIDs` relation before activating it.
+variants with categories/collections in one object request. Activate the discount
+after the binding.
 
-Call each required write at most once and verify it before the next dependent write.
 Report the factual ID, status, value, UTC dates, binding mode, bound-object count,
 overlap risks and every completed, blocked or skipped stage of a partial result.
 
@@ -129,10 +127,9 @@ against all material conditions and factual bindings. Return an equivalent exist
 promocode without a write. If the same code has different conditions, ask exactly
 whether to change the existing promocode or use a new code; do not write until answered.
 
-Create the entity once and read the exact promocode before any dependent write. KIT
-creates a promocode inactive. When a product scope applies, attach it once and verify
-the exact object relation. Only after creation and binding are confirmed may an exact
-«запусти» plan perform one `update_promocode` to `ACTIVE` and read it again. Report ID,
+KIT creates a promocode inactive. When a product scope applies, attach it after
+creation. For an exact «запусти» plan, then set the promocode `ACTIVE` with
+`update_promocode`. Report ID,
 code, factual status, type, value, UTC dates, usage and discount limits, all documented
 boolean defaults, factual coverage and every partial stage outcome.
 
@@ -150,10 +147,9 @@ now without dates.
 
 Gifts have no dedicated curator tool. Before a gift mutation, use
 `get_operation_schema` for the exact operation, validate the body, then call
-`kit_request` once. `CreateGift` includes the validated variant IDs and always creates
-an `INACTIVE` gift. Verify it with `GetGiftById` and verify its complete composition
-with `GetGiftVariants`. Only then may an exact «запусти» plan call `UpdateGift` to
-`ACTIVE` once and read it again. Report ID, minimum cart, factual status, default sort,
+`kit_request`. `CreateGift` includes the validated variant IDs and always creates
+an `INACTIVE` gift. For an exact «запусти» plan, then call `UpdateGift` to `ACTIVE`.
+Report ID, minimum cart, factual status, default sort,
 the factual gift-item count and every partial stage outcome.
 
 ## Existing-promotion lifecycle
@@ -162,9 +158,8 @@ For «покажи», «какие активны» and other inspection request
 discounts, promocodes and gifts, plus archived discounts. Show factual values, dates,
 limits, statuses and bindings without a write.
 
-An exact lifecycle command must name the promotion unambiguously. Before each change,
-read that exact object; call the required write once; then read the object and affected
-bindings again. Send only fields the owner named and preserve every other condition.
+An exact lifecycle command must name the promotion unambiguously. Send only fields the
+owner named and preserve every other condition.
 For natural dates, require a known time zone and retain the existing start date when
 only the end date changes.
 
@@ -178,11 +173,10 @@ only the end date changes.
   never deletes.
 - Add or remove discount/promocode variants, categories and collections only inside
   the compatible binding family. Gifts accept variants only, through
-  `AddGiftVariants` and `RemoveGiftVariants`. Validate a newly added target first and
-  verify the factual relation afterward.
+  `AddGiftVariants` and `RemoveGiftVariants`. Validate a newly added target first.
 
-Continue a batch after a local object failure. Separate successful, failed and
-ambiguous IDs. Re-check active peers after an activation or material change and report
+Continue a batch after a local object failure. Separate successful and failed IDs.
+Re-check active peers after an activation or material change and report
 possible overlap as a risk; an exact owner command remains authorized unless the owner
 provided an incompatibility rule.
 
@@ -190,6 +184,3 @@ provided an incompatibility rule.
 
 - Never infer «бессрочно», «без лимита», a time zone, a target or a business value.
 - Continue independent batch items after a local failure and report every result.
-- Never retry a mutation after timeout, network failure or 5xx. Read the object if
-  possible and report an ambiguous result.
-- Do not create backups, snapshots, rollback promises or a second permission interface.

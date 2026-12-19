@@ -154,19 +154,16 @@ object to the existing mechanism:
   change;
 - promo-launcher lifecycle semantics for an exact discount, promocode or gift change.
 
-Before every write, read the exact object; call the mutation once; read the object and
-affected relation again. When changing one array element, send the complete preserved
-array and verify it afterward. Never invent a missing price, quantity, category,
+When changing one array element, send the complete preserved array. Never invent a
+missing price, quantity, category,
 characteristic, image, promotion term or webhook requirement.
 
 «Исправь всё» means only: apply findings whose correct action and value are already
 unambiguous in the retained report or owner-provided source. Group every unknown
 decision into one concrete question and perform no write for those fields. Continue
-independent known items after a local failure and separate successful, failed and
-ambiguous IDs.
+independent known items after a local failure and separate successful and failed IDs.
 
 After all attempted fixes, rerun the affected reads and the full launch check. Payment,
 delivery, storefront and checkout gaps remain under «Не проверено» until factual
 evidence exists. Retain and pass any already collected web and checkout evidence into
-that rerun; a catalog or promotion fix must not erase it. Do not create backups,
-snapshots, restore/rollback flows or a second confirmation for an exact command.
+that rerun; a catalog or promotion fix must not erase it.

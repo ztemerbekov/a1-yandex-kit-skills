@@ -154,11 +154,10 @@ Use these operation-specific rules:
   `cancel_order { id }`. A plural exact command may cancel several orders with one shared
   optional reason; keep a separate outcome for every order and continue after a local
   error.
-- Promotions: resolve one exact discount/promocode, read it, update only the explicitly
-  stated status/value/limit or exact bindings, then re-read. Do not invent eligibility,
+- Promotions: resolve one exact discount/promocode and update only the explicitly
+  stated status/value/limit or exact bindings. Do not invent eligibility,
   dates, limits, values or conflict rules.
-- Webhooks: read the exact webhook before `validate_webhook`, `update_webhook` or another
-  explicit action. «Проверь и активируй вебхук <id>» may call
+- Webhooks: «Проверь и активируй вебхук <id>» may call
   `validate_webhook { id, activate: true }`; do not invent a URL or event set.
 
 Do not promise unsupported actions: creating or arbitrarily editing orders, manually
@@ -184,12 +183,11 @@ Close with: «API не содержит признака просмотра за
 непросмотренных заказах нет.» Do not claim that an order is safe, paid, delivered, or
 cancelled beyond the observed API status.
 
-For a write request, use three explicit sections even when a count is zero:
+For a write request, use two explicit sections even when a count is zero:
 
 ```text
 Выполнено (<count>)
 Не выполнено (<count>)
-Неоднозначно (<count>)
 ```
 
 List every target with the requested action, observed result and error/reason where

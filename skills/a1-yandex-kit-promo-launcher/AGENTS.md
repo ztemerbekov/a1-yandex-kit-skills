@@ -10,15 +10,12 @@ First read the repo contract: ../../CLAUDE.md.
 - Duplicate an equivalent promotion — return the existing ID instead.
 - Mix variants with categories/collections in one binding request, or bind
   anything but variants to a gift; gifts also accept no action dates.
-- Retry a mutation after timeout/5xx, or run a dependent stage (bind,
-  activate) before the previous stage's verification read matches.
-- Delete a gift for anything but the exact phrase «удали навсегда»; add
-  backups, snapshots, rollbacks or a second confirmation.
+- Delete a gift for anything but the exact phrase «удали навсегда».
 
 ## What to preserve when editing
 
-- The dependent-stage plan for selected scopes: create `INACTIVE` → verify →
-  bind → verify object IDs → activate → verify. One precise imperative
+- The dependent-stage plan for selected scopes: create `INACTIVE` → bind →
+  activate. One precise imperative
   authorizes the whole sequence without another confirmation.
 - Documented API defaults are reported, not invented: `0.00`/`false` for
   optional promocode fields, `POPULARITY` for gift sort.
