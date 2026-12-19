@@ -23,15 +23,12 @@ support diagnostic requires it, and explain its business meaning.
 ## Execution updates and permission questions
 
 Before execution, send one short message describing the business operation. For a write
-whose authorization gate is satisfied, make this a business-language announcement of the
-intended change and its impact. This announces execution; it does not request another
-approval. The authoritative exact-write protocol and the invoking scenario define the
-authorization gate; after it is satisfied, proceed without a repeated confirmation.
+the owner has requested, make this a business-language announcement of the intended
+change and its impact. This announces execution; it does not request another approval.
 
-Ask one focused question only when a required decision, exact target, business value or
-authorization is missing or ambiguous. Name the missing point, make zero writes and wait
-for the answer. Keep authorization rules in the exact-write protocol and the invoking
-scenario instead of duplicating their checklists here.
+Ask one focused question only when a required decision, exact target or business value
+is missing or ambiguous. Name the missing point, make zero writes and wait for the
+answer.
 
 If execution takes longer than 60 seconds, send a short progress update. Repeat no more
 than once per minute.

@@ -6,19 +6,17 @@ import {
   type LaunchCheckResult,
 } from "./launch-check-skill-scenario.js";
 import {
-  FakeP1Mcp,
-  type PromoCategory,
-  type PromoGift,
-  type PromoStore,
-  type PromoWarehouse,
-} from "./promo-launcher-skill-scenario.js";
-import type {
-  OperatorDiscount,
-  OperatorProduct,
-  OperatorPromocode,
-  OperatorVariant,
-  OperatorWebhook,
-} from "./operator-skill-scenario.js";
+  FakeStoreMcp,
+  type FakeDiscount,
+  type FakeProduct,
+  type FakePromocode,
+  type FakeVariant,
+  type FakeWebhook,
+  type FakeCategory,
+  type FakeGift,
+  type FakeStore,
+  type FakeWarehouse,
+} from "./skill-fake-store.js";
 
 const CATEGORY_ID = "00000000-0000-4000-8000-000000000001";
 const WAREHOUSE_ID = "00000000-0000-4000-8000-000000000002";
@@ -26,7 +24,7 @@ const PRODUCT_ID = "00000000-0000-4000-8000-000000000003";
 const VARIANT_ID = "00000000-0000-4000-8000-000000000004";
 const NOW = new Date("2026-07-30T09:00:00Z");
 
-function store(overrides: Partial<PromoStore> = {}): PromoStore {
+function store(overrides: Partial<FakeStore> = {}): FakeStore {
   return {
     id: "store-1",
     slug: "healthy-store",
@@ -35,7 +33,7 @@ function store(overrides: Partial<PromoStore> = {}): PromoStore {
   };
 }
 
-function category(overrides: Partial<PromoCategory> = {}): PromoCategory {
+function category(overrides: Partial<FakeCategory> = {}): FakeCategory {
   return {
     id: CATEGORY_ID,
     title: "Категория",
@@ -44,7 +42,7 @@ function category(overrides: Partial<PromoCategory> = {}): PromoCategory {
   };
 }
 
-function warehouse(overrides: Partial<PromoWarehouse> = {}): PromoWarehouse {
+function warehouse(overrides: Partial<FakeWarehouse> = {}): FakeWarehouse {
   return {
     id: WAREHOUSE_ID,
     title: "Основной склад",
@@ -53,7 +51,7 @@ function warehouse(overrides: Partial<PromoWarehouse> = {}): PromoWarehouse {
   };
 }
 
-function product(overrides: Partial<OperatorProduct> = {}): OperatorProduct {
+function product(overrides: Partial<FakeProduct> = {}): FakeProduct {
   return {
     id: PRODUCT_ID,
     category_ids: [CATEGORY_ID],
@@ -61,7 +59,7 @@ function product(overrides: Partial<OperatorProduct> = {}): OperatorProduct {
   };
 }
 
-function variant(overrides: Partial<OperatorVariant> = {}): OperatorVariant {
+function variant(overrides: Partial<FakeVariant> = {}): FakeVariant {
   return {
     id: VARIANT_ID,
     sku: "READY-1",
@@ -75,7 +73,7 @@ function variant(overrides: Partial<OperatorVariant> = {}): OperatorVariant {
   };
 }
 
-function discount(overrides: Partial<OperatorDiscount> = {}): OperatorDiscount {
+function discount(overrides: Partial<FakeDiscount> = {}): FakeDiscount {
   return {
     id: "discount-1",
     title: "Летняя скидка",
@@ -90,7 +88,7 @@ function discount(overrides: Partial<OperatorDiscount> = {}): OperatorDiscount {
   };
 }
 
-function promocode(overrides: Partial<OperatorPromocode> = {}): OperatorPromocode {
+function promocode(overrides: Partial<FakePromocode> = {}): FakePromocode {
   return {
     id: "promocode-1",
     code: "LAUNCH10",
@@ -108,7 +106,7 @@ function promocode(overrides: Partial<OperatorPromocode> = {}): OperatorPromocod
   };
 }
 
-function gift(index: number, overrides: Partial<PromoGift> = {}): PromoGift {
+function gift(index: number, overrides: Partial<FakeGift> = {}): FakeGift {
   return {
     id: `gift-${index}`,
     title: `Подарок ${index}`,
@@ -119,7 +117,7 @@ function gift(index: number, overrides: Partial<PromoGift> = {}): PromoGift {
   };
 }
 
-function webhook(overrides: Partial<OperatorWebhook> = {}): OperatorWebhook {
+function webhook(overrides: Partial<FakeWebhook> = {}): FakeWebhook {
   return {
     id: "webhook-1",
     url: "https://hooks.example/orders",
@@ -139,7 +137,7 @@ function assertConditionallyReady(result: LaunchCheckResult): void {
 }
 
 test("a healthy API slice is conditionally ready, fully covered, and read-only", async () => {
-  const mcp = new FakeP1Mcp({
+  const mcp = new FakeStoreMcp({
     store: store(),
     products: [product()],
     variants: [variant()],
@@ -171,7 +169,7 @@ test("a healthy API slice is conditionally ready, fully covered, and read-only",
 });
 
 test("proven first-sale catalog blockers produce NOT_READY with exact object evidence", async () => {
-  const mcp = new FakeP1Mcp({
+  const mcp = new FakeStoreMcp({
     store: store(),
     products: [product()],
     variants: [
@@ -207,7 +205,7 @@ test("proven first-sale catalog blockers produce NOT_READY with exact object evi
 test("one fully sellable published SKU keeps defects in other SKUs from blocking launch", async () => {
   const brokenProductId = "00000000-0000-4000-8000-000000000013";
   const brokenVariantId = "00000000-0000-4000-8000-000000000014";
-  const mcp = new FakeP1Mcp({
+  const mcp = new FakeStoreMcp({
     store: store(),
     products: [product(), product({ id: brokenProductId })],
     variants: [
@@ -240,7 +238,7 @@ test("one fully sellable published SKU keeps defects in other SKUs from blocking
 test("launch check follows every catalog page and reports the complete coverage", async () => {
   const secondProductId = "00000000-0000-4000-8000-000000000013";
   const secondVariantId = "00000000-0000-4000-8000-000000000014";
-  const mcp = new FakeP1Mcp({
+  const mcp = new FakeStoreMcp({
     store: store(),
     products: [product(), product({ id: secondProductId })],
     variants: [
@@ -283,7 +281,7 @@ test("launch check follows every catalog page and reports the complete coverage"
 
 test("an interrupted catalog page stays visible and can never produce full readiness", async () => {
   const secondProductId = "00000000-0000-4000-8000-000000000013";
-  const mcp = new FakeP1Mcp({
+  const mcp = new FakeStoreMcp({
     store: store(),
     products: [product(), product({ id: secondProductId })],
     variants: [
@@ -313,7 +311,7 @@ test("an interrupted catalog page stays visible and can never produce full readi
 });
 
 test("expired, exhausted, and empty selected promotions remain factual launch risks", async () => {
-  const mcp = new FakeP1Mcp({
+  const mcp = new FakeStoreMcp({
     store: store(),
     products: [product()],
     variants: [variant()],
@@ -357,16 +355,16 @@ test("webhooks block only when external order processing explicitly requires the
     request: "Можно запускать с внешней обработкой заказов?",
     now: NOW,
     externalOrderProcessing: true,
-    mcp: new FakeP1Mcp(baseFixture),
+    mcp: new FakeStoreMcp(baseFixture),
   });
-  const optionalMcp = new FakeP1Mcp(baseFixture);
+  const optionalMcp = new FakeStoreMcp(baseFixture);
   const optional = await runLaunchCheckScenario({
     request: "Можно запускать без внешней обработки заказов?",
     now: NOW,
     externalOrderProcessing: false,
     mcp: optionalMcp,
   });
-  const coveredMcp = new FakeP1Mcp({ ...baseFixture, webhooks: [webhook()] });
+  const coveredMcp = new FakeStoreMcp({ ...baseFixture, webhooks: [webhook()] });
   const covered = await runLaunchCheckScenario({
     request: "Можно запускать с внешней обработкой заказов?",
     now: NOW,
@@ -383,7 +381,7 @@ test("webhooks block only when external order processing explicitly requires the
 
 test("active gifts use nested query pagination and preserve complete coverage", async () => {
   const gifts = [gift(1), gift(2)];
-  const mcp = new FakeP1Mcp({
+  const mcp = new FakeStoreMcp({
     store: store(),
     products: [product()],
     variants: [variant()],
@@ -422,7 +420,7 @@ test("active gifts use nested query pagination and preserve complete coverage", 
 });
 
 test("a critical store read failure is a blocker but does not stop independent sections", async () => {
-  const mcp = new FakeP1Mcp({
+  const mcp = new FakeStoreMcp({
     products: [product()],
     variants: [variant()],
     categories: [category()],

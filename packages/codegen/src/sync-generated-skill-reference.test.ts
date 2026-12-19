@@ -14,7 +14,7 @@ import { test } from "node:test";
 
 import { syncGeneratedSkillReference } from "./sync-generated-skill-reference.js";
 
-const relativePath = "references/exact-write-protocol.md";
+const relativePath = "references/shared-contract.md";
 const generatedHeader = "<!-- generated; do not edit -->\n\n";
 
 function writeFixture(root: string, relativeFile: string, contents: string): void {
@@ -29,7 +29,7 @@ test("syncs declared consumers and removes only generator-owned orphan copies", 
     writeFixture(
       root,
       "consumer/SKILL.md",
-      "Read [the protocol]( references/exact-write-protocol.md ).\n",
+      "Read [the protocol]( references/shared-contract.md ).\n",
     );
     writeFixture(root, "orphan/SKILL.md", "# No dependency\n");
     writeFixture(root, `orphan/${relativePath}`, generatedHeader + "old\n");
@@ -69,7 +69,7 @@ test("refuses to overwrite a consumer copy without the generated header", () => 
     writeFixture(
       root,
       "consumer/SKILL.md",
-      "Read [the protocol](references/exact-write-protocol.md).\n",
+      "Read [the protocol](references/shared-contract.md).\n",
     );
     writeFixture(root, `consumer/${relativePath}`, "manual protocol\n");
 
@@ -89,59 +89,5 @@ test("refuses to overwrite a consumer copy without the generated header", () => 
     );
   } finally {
     rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("repository copies match every SKILL.md declaration and have no generated orphans", () => {
-  const source = readFileSync(
-    new URL("./skill-src/references/exact-write-protocol.md", import.meta.url),
-    "utf8",
-  );
-  const repositoryHeader =
-    "<!-- Generated from packages/codegen/src/skill-src/references/exact-write-protocol.md; do not edit. -->\n\n";
-  const skillsRoot = new URL("../../../skills/", import.meta.url);
-  const declaredConsumers: string[] = [];
-  const generatedCopies: string[] = [];
-
-  assert.match(source, /A normal exact change is a one-stage plan/u);
-  assert.match(source, /Run a dependent stage only after/u);
-  assert.match(source, /report the plan as \*\*partial\*\*/u);
-
-  for (const entry of readdirSync(skillsRoot, { withFileTypes: true })
-    .filter((candidate) => candidate.isDirectory())
-    .sort((left, right) => left.name.localeCompare(right.name))) {
-    const skillMdPath = new URL(`${entry.name}/SKILL.md`, skillsRoot);
-    const copyPath = new URL(
-      `${entry.name}/references/exact-write-protocol.md`,
-      skillsRoot,
-    );
-
-    if (
-      existsSync(skillMdPath) &&
-      /\]\(\s*references\/exact-write-protocol\.md\s*\)/u.test(
-        readFileSync(skillMdPath, "utf8"),
-      )
-    ) {
-      declaredConsumers.push(entry.name);
-    }
-    if (
-      existsSync(copyPath) &&
-      readFileSync(copyPath, "utf8").startsWith(repositoryHeader)
-    ) {
-      generatedCopies.push(entry.name);
-    }
-  }
-
-  assert.ok(
-    declaredConsumers.length > 0,
-    "at least one skill must declare the protocol",
-  );
-  assert.deepEqual(generatedCopies, declaredConsumers);
-  for (const skill of declaredConsumers) {
-    const copy = readFileSync(
-      new URL(`${skill}/references/exact-write-protocol.md`, skillsRoot),
-      "utf8",
-    );
-    assert.equal(copy, repositoryHeader + source, skill);
   }
 });

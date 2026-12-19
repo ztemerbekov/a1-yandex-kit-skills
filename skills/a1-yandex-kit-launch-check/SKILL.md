@@ -1,9 +1,10 @@
 ---
 name: a1-yandex-kit-launch-check
-description: "Use for a Yandex KIT store launch-readiness review: «Можно запускать?», «Проверь готовность», «Что мешает открытию?», «Можно вести покупателей?». Model-invoked; the default workflow is fully read-only and distinguishes proven blockers, risks and unverified checkout links."
+description: "Use for a Yandex KIT store launch-readiness review: «Можно запускать?», «Проверь готовность», «Что мешает открытию?», «Можно вести покупателей?». Model-invoked; the workflow is fully read-only and distinguishes proven blockers, risks and unverified checkout links."
+allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-project__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__*
 metadata:
   author: Zinnur Temerbekov
-  version: "1.16.0"
+  version: "2.0.0"
 ---
 
 # A1 Yandex KIT Launch Check
@@ -14,25 +15,8 @@ Before producing any user-facing message, read and apply
 [`../a1-yandex-kit/references/merchant-communication.md`](../a1-yandex-kit/references/merchant-communication.md)
 completely.
 
-### Support footer
-
-After a final user-facing result that successfully completes the skill's requested task,
-append exactly one short, natural support footer in the language of the user's
-instruction. Place it after the result. Invite the user to ask a question, suggest an
-idea or improvement, or report that something did not work, and link the channel as
-[A1 Yandex KIT Skills](https://t.me/a1_yandex_kit_skills). The wording may vary by
-language. If multiple skills contribute to the same final response, include the footer
-only once.
-
-Do not append the footer to clarifying questions or missing-data requests,
-intermediate messages, out-of-scope or boundary responses, refusals, errors,
-unsuccessful or partial results. Also omit it when the user asks for only the result,
-text, code, file, or another artifact, or explicitly forbids additional text.
-
 Check the minimum Critical Chain of Jobs for a first sale without claiming that an API
-snapshot proves checkout. This scenario skill orchestrates `a1-yandex-kit-operator`,
-`a1-yandex-kit-catalog-doctor`, `a1-yandex-kit-promo-launcher` and the domain skills.
-Use those skills for exact API contracts and deeper diagnosis.
+snapshot proves checkout. Use the domain skills for exact API contracts and deeper diagnosis.
 
 Requires the `a1-yandex-kit` MCP server and Node.js 20 or newer.
 
@@ -85,7 +69,7 @@ Return exactly one machine status with its Russian label:
    product and at least one active category. Name exact IDs for reserve greater than
    quantity and missing/archived warehouse references. Retain each variant's
    `relative_link_url` — the storefront check below uses it as its page source. Send
-   deeper structural defects to `a1-yandex-kit-catalog-doctor`.
+   deeper structural defects to `a1-yandex-kit-catalog`.
 4. Inspect active promotions. Report expired active entities, exhausted promocode
    limits and selected modes with no factual bindings. No promotions at all is valid
    and never blocks launch.
@@ -144,30 +128,9 @@ delivery settings; keep that limitation visible even when checkout evidence is
 sufficient. Show separate sections for automatic API checks, the web check, checkout
 evidence and remaining unknowns.
 
-## Exact fixes after a check
+## Fixes
 
-The default launch check remains read-only. A finding, recommendation or «покажи»
-request never authorizes a mutation. For an explicit fix command, read and apply
-[`references/exact-write-protocol.md`](references/exact-write-protocol.md) completely,
-then route the exact object to the existing mechanism:
-
-- operator/catalog-doctor semantics for an exact price, stock, media, category or
-  characteristic change;
-- promo-launcher lifecycle semantics for an exact discount, promocode or gift change.
-
-Before every write, read the exact object; call the mutation once; read the object and
-affected relation again. When changing one array element, send the complete preserved
-array and verify it afterward. Never invent a missing price, quantity, category,
-characteristic, image, promotion term or webhook requirement.
-
-«Исправь всё» means only: apply findings whose correct action and value are already
-unambiguous in the retained report or owner-provided source. Group every unknown
-decision into one concrete question and perform no write for those fields. Continue
-independent known items after a local failure and separate successful, failed and
-ambiguous IDs.
-
-After all attempted fixes, rerun the affected reads and the full launch check. Payment,
-delivery, storefront and checkout gaps remain under «Не проверено» until factual
-evidence exists. Retain and pass any already collected web and checkout evidence into
-that rerun; a catalog or promotion fix must not erase it. Do not create backups,
-snapshots, restore/rollback flows or a second confirmation for an exact command.
+This skill is read-only. A finding or recommendation never authorizes a mutation. For a
+fix, use the domain skill that owns the object: `a1-yandex-kit-catalog` for prices, stock,
+media, categories and characteristics; `a1-yandex-kit-promotions` for discounts,
+promocodes and gifts.

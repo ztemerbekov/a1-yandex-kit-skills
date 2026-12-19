@@ -1,18 +1,16 @@
-import type {
-  OperatorDiscount,
-  OperatorOrder,
-  OperatorProduct,
-  OperatorPromocode,
-  OperatorVariant,
-  OperatorWebhook,
-} from "./operator-skill-scenario.js";
 import {
-  FakeP1Mcp,
-  type PromoCategory,
-  type PromoGift,
-  type PromoStore,
-  type PromoWarehouse,
-} from "./promo-launcher-skill-scenario.js";
+  FakeStoreMcp,
+  type FakeDiscount,
+  type FakeOrder,
+  type FakeProduct,
+  type FakePromocode,
+  type FakeVariant,
+  type FakeWebhook,
+  type FakeCategory,
+  type FakeGift,
+  type FakeStore,
+  type FakeWarehouse,
+} from "./skill-fake-store.js";
 
 export type LaunchStatus = "NOT_READY" | "CONDITIONALLY_READY" | "READY";
 
@@ -121,7 +119,7 @@ async function readEveryPage<T>({
     page: number,
   ) => Record<string, unknown>;
   select: (response: unknown) => { items: T[]; total_count: number };
-  mcp: FakeP1Mcp;
+  mcp: FakeStoreMcp;
 }): Promise<PageResult<T>> {
   const items: T[] = [];
   let page = 1;
@@ -183,7 +181,7 @@ async function selectedPromotionCount({
   kind: "Discount" | "Promocode";
   id: string;
   mode: string | undefined;
-  mcp: FakeP1Mcp;
+  mcp: FakeStoreMcp;
 }): Promise<{ count?: number; error?: string }> {
   if (mode === "ALL_VARIANTS" || mode === undefined) return { count: undefined };
   const suffixes =
@@ -217,8 +215,8 @@ async function selectedPromotionCount({
 }
 
 function availableStock(
-  variant: OperatorVariant,
-  warehouses: Map<string, PromoWarehouse>,
+  variant: FakeVariant,
+  warehouses: Map<string, FakeWarehouse>,
 ): number {
   return variant.stocks.reduce((total, stock) => {
     if (warehouses.get(stock.warehouse_id)?.status !== "ACTIVE") return total;
@@ -254,7 +252,7 @@ export async function runLaunchCheckScenario({
   externalOrderProcessing?: boolean;
   web?: LaunchWebAdapter;
   checkoutEvidence?: LaunchCheckoutInput;
-  mcp: FakeP1Mcp;
+  mcp: FakeStoreMcp;
 }): Promise<LaunchCheckResult> {
   const blockers: string[] = [];
   const risks: string[] = [];
@@ -272,9 +270,9 @@ export async function runLaunchCheckScenario({
     details: "Checkout-свидетельство не предоставлено",
   };
 
-  let store: PromoStore | undefined;
+  let store: FakeStore | undefined;
   try {
-    store = (await mcp.call("get_store", {})) as PromoStore;
+    store = (await mcp.call("get_store", {})) as FakeStore;
   } catch (error) {
     blockers.push(
       `Доступ к KIT API не подтверждён: ${
@@ -283,61 +281,61 @@ export async function runLaunchCheckScenario({
     );
   }
 
-  const variants = await readEveryPage<OperatorVariant>({
+  const variants = await readEveryPage<FakeVariant>({
     tool: "list_variants",
     arguments_: { status: ["PUBLISHED"] },
     select: (response) => {
-      const value = response as { variants: OperatorVariant[]; total_count: number };
+      const value = response as { variants: FakeVariant[]; total_count: number };
       return { items: value.variants, total_count: value.total_count };
     },
     mcp,
   });
-  const products = await readEveryPage<OperatorProduct>({
+  const products = await readEveryPage<FakeProduct>({
     tool: "list_products",
     arguments_: {},
     select: (response) => {
-      const value = response as { products: OperatorProduct[]; total_count: number };
+      const value = response as { products: FakeProduct[]; total_count: number };
       return { items: value.products, total_count: value.total_count };
     },
     mcp,
   });
-  const categories = await readEveryPage<PromoCategory>({
+  const categories = await readEveryPage<FakeCategory>({
     tool: "list_categories",
     arguments_: { status: ["ACTIVE", "ARCHIVED"] },
     select: (response) => {
-      const value = response as { categories: PromoCategory[]; total_count: number };
+      const value = response as { categories: FakeCategory[]; total_count: number };
       return { items: value.categories, total_count: value.total_count };
     },
     mcp,
   });
-  const warehouses = await readEveryPage<PromoWarehouse>({
+  const warehouses = await readEveryPage<FakeWarehouse>({
     tool: "list_warehouses",
     arguments_: { status: ["ACTIVE", "ARCHIVED"] },
     select: (response) => {
-      const value = response as { warehouses: PromoWarehouse[]; total_count: number };
+      const value = response as { warehouses: FakeWarehouse[]; total_count: number };
       return { items: value.warehouses, total_count: value.total_count };
     },
     mcp,
   });
-  const discounts = await readEveryPage<OperatorDiscount>({
+  const discounts = await readEveryPage<FakeDiscount>({
     tool: "list_discounts",
     arguments_: { status: ["ACTIVE"] },
     select: (response) => {
-      const value = response as { discounts: OperatorDiscount[]; total_count: number };
+      const value = response as { discounts: FakeDiscount[]; total_count: number };
       return { items: value.discounts, total_count: value.total_count };
     },
     mcp,
   });
-  const promocodes = await readEveryPage<OperatorPromocode>({
+  const promocodes = await readEveryPage<FakePromocode>({
     tool: "list_promocodes",
     arguments_: { status: "ACTIVE" },
     select: (response) => {
-      const value = response as { promocodes: OperatorPromocode[]; total_count: number };
+      const value = response as { promocodes: FakePromocode[]; total_count: number };
       return { items: value.promocodes, total_count: value.total_count };
     },
     mcp,
   });
-  const gifts = await readEveryPage<PromoGift>({
+  const gifts = await readEveryPage<FakeGift>({
     tool: "kit_request",
     arguments_: {
       operation_id: "GetGifts",
@@ -352,17 +350,17 @@ export async function runLaunchCheckScenario({
       },
     }),
     select: (response) => {
-      const value = response as { gifts: PromoGift[]; total_count: number };
+      const value = response as { gifts: FakeGift[]; total_count: number };
       return { items: value.gifts, total_count: value.total_count };
     },
     mcp,
   });
 
-  let webhooks: OperatorWebhook[] = [];
+  let webhooks: FakeWebhook[] = [];
   let webhookComplete = true;
   try {
     const response = (await mcp.call("list_webhooks", {})) as {
-      webhooks: OperatorWebhook[];
+      webhooks: FakeWebhook[];
     };
     webhooks = response.webhooks;
   } catch (error) {
@@ -371,11 +369,11 @@ export async function runLaunchCheckScenario({
       `Вебхуки не прочитаны: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  const orders = await readEveryPage<OperatorOrder>({
+  const orders = await readEveryPage<FakeOrder>({
     tool: "list_orders",
     arguments_: {},
     select: (response) => {
-      const value = response as { orders: OperatorOrder[]; total_count: number };
+      const value = response as { orders: FakeOrder[]; total_count: number };
       return { items: value.orders, total_count: value.total_count };
     },
     mcp,
@@ -674,7 +672,7 @@ export async function runLaunchCheckScenario({
     try {
       const order = (await mcp.call("get_order", {
         id: checkoutEvidence.orderId,
-      })) as OperatorOrder;
+      })) as FakeOrder;
       const orderPassed = [
         "ORDER_PLACED",
         "WAIT_FOR_DELIVERY",
@@ -761,7 +759,7 @@ export async function runLaunchCheckScenario({
     );
   }
   if (risks.some((risk) => /каталог|SKU|склад|категор/iu.test(risk))) {
-    recommendations.push("Передать глубокие каталожные дефекты в a1-yandex-kit-catalog-doctor");
+    recommendations.push("Передать глубокие каталожные дефекты в a1-yandex-kit-catalog");
   }
 
   const coverage: LaunchCoverage = {

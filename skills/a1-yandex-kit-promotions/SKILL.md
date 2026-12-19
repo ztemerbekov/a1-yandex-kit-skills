@@ -2,10 +2,10 @@
 name: a1-yandex-kit-promotions
 description: "Manage promotions and pricing in a Yandex KIT store over its REST API: discounts, promo codes, promocode groups (shared codes and single-use coupon batches), gifts, bundles (наборы — a discount on products bought together) and automatic pricing strategies (repricing against Ozon/Wildberries by the price index). Use when creating or updating discounts, promocodes, promocode groups, gifts, bundles or pricing strategies, or when binding them to products, categories or collections. Russian triggers include: «создай скидку», «сделай промокод», «выпусти партию промокодов», «добавь подарок к товару», «собери набор со скидкой», «останови акцию», «настрой автостратегию», «держи цену ниже Ozon»."
 compatibility: "Requires Node.js >= 20"
-allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
+allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-project__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
-  version: "1.16.0"
+  version: "2.0.0"
 ---
 
 # A1 Yandex KIT — Promotions

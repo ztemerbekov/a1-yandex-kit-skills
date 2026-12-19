@@ -74,21 +74,10 @@ compatibility-артефакты, которые пока сохраняются
 включая прозу скиллов — она живёт в шаблонах `gen-skills.ts`. CI проверяет дрейф:
 `npm run gen && git diff --exit-code` должен проходить, иначе сборка красная.
 
-Исключение: setup и верхнеуровневые сценарные навыки поддерживаются вручную,
-отдельно от генерации API-справочника. Сейчас это
-`skills/a1-yandex-kit-setup/`, `skills/a1-yandex-kit-operator/`,
-`skills/a1-yandex-kit-catalog-doctor/`, `skills/a1-yandex-kit-promo-launcher/` и
-`skills/a1-yandex-kit-launch-check/`; `npm run gen` не удаляет и не перезаписывает
-их, кроме общего write-plan контракта `references/exact-write-protocol.md`. Его
-единственный исходник —
-`packages/codegen/src/skill-src/references/exact-write-protocol.md`. Ссылка
-``[`references/exact-write-protocol.md`](references/exact-write-protocol.md)`` в
-`SKILL.md` объявляет зависимость: `npm run gen` автоматически находит все такие
-скиллы и кладёт в каждый идентичную generated-копию для автономной установки.
-Отдельный список получателей не поддерживается. Если ссылку удалить, генератор
-удалит осиротевшую копию только со своим generated-заголовком; вручную созданный
-файл он не перезаписывает и не удаляет. Semi-automated сценарии и fake MCP находятся
-в `packages/mcp/src/scenarios/`;
+Исключение: setup и сценарный навык проверки запуска поддерживаются вручную,
+отдельно от генерации API-справочника: `skills/a1-yandex-kit-setup/` и
+`skills/a1-yandex-kit-launch-check/`; `npm run gen` не удаляет и не перезаписывает их. Semi-automated сценарии и fake MCP
+находятся в `packages/mcp/src/scenarios/`;
 тесты setup-скилла находятся рядом с его dependency-free helper. Всё запускается
 через обычный `npm test`.
 
@@ -102,10 +91,10 @@ compatibility-артефакты, которые пока сохраняются
 - общий вспомогательный модуль нескольких скиллов: `skill-<назначение>.ts`.
 
 Короткое имя не включает общий префикс `a1-yandex-kit-`: например,
-`operator-skill-scenario.ts`, `catalog-doctor-skill-fix-scenario.test.ts` и
-`CATALOG-DOCTOR-SKILL-VERIFICATION.md`. Если файл не исполняет самостоятельный
+`launch-check-skill-scenario.ts`, `launch-check-skill-web-scenario.test.ts` и
+`LAUNCH-CHECK-SKILL-VERIFICATION.md`. Если файл не исполняет самостоятельный
 сценарий, слово `scenario` в его имени не используется:
-`skill-mutation-protocol.ts`.
+`skill-fake-store.ts`.
 
 Платформенные имена `SKILL.md` и `agents/openai.yaml` не меняются. При
 переименовании артефакта в той же правке обновляются импорты, команды запуска и
@@ -205,8 +194,7 @@ claude plugin install a1-yandex-kit@a1-yandex-kit-skills
 ```
 
 После установки в Claude Code появляются шесть сгенерированных доменных навыков,
-четыре сценарных (`a1-yandex-kit-operator`, `a1-yandex-kit-catalog-doctor`,
-`a1-yandex-kit-promo-launcher`, `a1-yandex-kit-launch-check`) и
+сценарный `a1-yandex-kit-launch-check` и
 `a1-yandex-kit-setup`. MCP-сервер из `.mcp.json` использует
 `YANDEX_KIT_TOKEN` из окружения; setup-скилл вместо этого может записать токен
 непосредственно в пользовательский конфиг клиента.

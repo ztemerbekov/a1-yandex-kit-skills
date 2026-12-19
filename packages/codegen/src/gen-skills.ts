@@ -6,7 +6,6 @@
  *   skills/<name>/data/kit_v1.json.gz     — gzipped OpenAPI spec (shared by the scripts)
  *   skills/<name>/scripts/search_docs.mjs — dep-free search/inspect (node builtins only)
  *   skills/<name>/scripts/validate.mjs    — esbuild bundle vendoring Ajv (offline validation)
- *   skills/<consumer>/references/exact-write-protocol.md — shared write-plan safety core
  *   skills/a1-yandex-kit/references/merchant-communication.md — communication contract
  *     (every generated SKILL.md links it from its Communication section)
  *
@@ -34,7 +33,7 @@ const OUT_DIR = fileURLToPath(new URL("../../../skills/", import.meta.url));
 const ICON_LARGE_PATH = fileURLToPath(new URL("../assets/icon-large.svg", import.meta.url));
 const ICON_SMALL_PATH = fileURLToPath(new URL("../assets/icon-small.svg", import.meta.url));
 
-const SKILL_VERSION = "1.16.0";
+const SKILL_VERSION = "2.0.0";
 const SKILL_AUTHOR = "Aleksandr Kovalko";
 const MERGE_PATCH_OPS = [
   "UpdateCategory",
@@ -43,9 +42,6 @@ const MERGE_PATCH_OPS = [
   "UpdateVariantAttachment",
   "UpdateWarehouse",
 ];
-const EXACT_WRITE_PLAN_RELATIVE_PATH = "references/exact-write-protocol.md";
-const EXACT_WRITE_PLAN_GENERATED_HEADER =
-  "<!-- Generated from packages/codegen/src/skill-src/references/exact-write-protocol.md; do not edit. -->\n\n";
 const MERCHANT_COMMUNICATION_RELATIVE_PATH = "references/merchant-communication.md";
 const MERCHANT_COMMUNICATION_GENERATED_HEADER =
   "<!-- Generated from packages/codegen/src/skill-src/references/merchant-communication.md; do not edit. -->\n\n";
@@ -546,7 +542,9 @@ through the API you list and inspect them, confirm or cancel them, close out the
 (\`POST /v1/orders/{id}/delivery/complete\` — for pickup and the store's own delivery when
 delivery automation is off), write «Честный знак» marking codes onto order items
 (\`POST /v1/orders/{id}/marking-codes\` — one code per item, null removes a code), and read
-the attached additional services (addons), customer records and gift cards. A customer record also carries the marketing-consent pair
+the attached additional services (addons), customer records and gift cards. An order has no read/unread flag, so «непросмотренные
+заказы» cannot be found through the API, and \`CancelOrder\` takes only the order ID: KIT
+stores no cancellation reason. A customer record also carries the marketing-consent pair
 \`agreement_for_promo\` + \`agreement_at\` — read it before adding anyone to a mailing list
 and mirror it into your CRM — and, since the 2026-10-02 release, \`birth_date\`: read-only
 (\`UpdateCustomer\` has no such field), present only when the buyer entered it, and personal
@@ -701,8 +699,9 @@ ${DOMAIN_TRAILER}`,
       "geo regions, file uploads, redirects, blog/news posts and system alerts. Use when reading " +
       "store metadata, managing warehouses or redirects, uploading files, publishing news or " +
       "triaging store alerts in a Yandex KIT store. " +
-      "Russian triggers include: «покажи склады», «создай склад», «загрузи файл», " +
-      "«опубликуй новость», «какие алерты у магазина», «настрой редирект».",
+      "Russian triggers include: «к какому магазину ты подключён», «покажи склады», " +
+      "«создай склад», «загрузи файл», «опубликуй новость», «какие алерты у магазина», " +
+      "«настрой редирект».",
     overview: `Covers the store-level domain of the Yandex KIT e-commerce API — tags: Магазин,
 Склады, Пользователи, Гео, Файлы, Редиректы, Новости, Алерты. This is where you read the
 store profile and the API user, manage warehouses, upload files, and maintain SEO
@@ -855,14 +854,16 @@ function escapeCell(text: string): string {
 /**
  * allowed-tools is a pre-approval list (it does not restrict other tools):
  * the skill's own offline scripts plus the bundled MCP server under every
- * name the setup flow manages (a1-yandex-kit, the a1-yandex-kit-global
- * collision fallback, and the portable mcp.json name yandex-kit). Unknown
+ * name the setup flow manages (a1-yandex-kit, the a1-yandex-kit-project
+ * project binding, the a1-yandex-kit-global collision fallback, and the
+ * portable mcp.json name yandex-kit). Unknown
  * names are inert, so a differently-named server simply keeps prompting.
  * user-invocable is deliberately absent: true is the default, and the field
  * is not part of the Agent Skills frontmatter spec.
  */
 const ALLOWED_TOOLS = [
   "mcp__a1-yandex-kit__*",
+  "mcp__a1-yandex-kit-project__*",
   "mcp__a1-yandex-kit-global__*",
   "mcp__yandex-kit__*",
   "Bash(node scripts/search_docs.mjs:*)",
@@ -1132,10 +1133,6 @@ function renderSkillMd(skill: SkillDef): string {
 const specGz = gzip(specBytes, { level: 9 });
 
 const searchDocsScript = readFileSync(SKILL_SRC_DIR + "search_docs.mjs", "utf8");
-const exactWritePlanProtocol = readFileSync(
-  SKILL_SRC_DIR + "references/exact-write-protocol.md",
-  "utf8",
-);
 const merchantCommunicationContract = readFileSync(
   SKILL_SRC_DIR + "references/merchant-communication.md",
   "utf8",
@@ -1188,18 +1185,6 @@ for (const skill of SKILLS) {
   writeFileSync(dir + "scripts/validate.mjs", validateScript);
 }
 
-const exactWritePlanConsumers = syncGeneratedSkillReference({
-  skillsDir: OUT_DIR,
-  relativePath: EXACT_WRITE_PLAN_RELATIVE_PATH,
-  generatedHeader: EXACT_WRITE_PLAN_GENERATED_HEADER,
-  source: exactWritePlanProtocol,
-});
-if (exactWritePlanConsumers.length === 0) {
-  throw new Error(
-    `No SKILL.md declares a Markdown link to ${EXACT_WRITE_PLAN_RELATIVE_PATH}`,
-  );
-}
-
 // The router skill declares the local link in its generated SKILL.md, so it hosts
 // the generator-owned copy that every other skill's Communication section points at.
 const merchantCommunicationHosts = syncGeneratedSkillReference({
@@ -1221,7 +1206,5 @@ syncConnectionsModule();
 console.log(
   `gen-skills: ${SKILLS.length} skills (${SKILLS.map((s) => s.name).join(", ")}), ` +
     `data ${specGz.length} bytes gz, validate.mjs ${validateScript.length} bytes, ` +
-    `shared exact write-plan protocol for ${exactWritePlanConsumers.length} declared skills ` +
-    `(${exactWritePlanConsumers.join(", ")}), ` +
     `merchant communication contract hosted by ${merchantCommunicationHosts.join(", ")}`,
 );
