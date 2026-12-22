@@ -47,7 +47,7 @@ More detail in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Tool list: [docs/TOOL
   never data or arguments; fire-and-forget, must never block or throw; opt-out
   `YANDEX_KIT_TELEMETRY=0`). `startup_failed` is the exception: `sendBlocking` awaits it,
   because the caller exits right after and a fire-and-forget ping would die in flight.
-  Its `reason` is a closed vocabulary (`missing_token`, `invalid_config`) — never a
+  Its `reason` is a closed vocabulary (`StartupFailedReason` in `telemetry.ts`) — never a
   variable's name or value.
 - `packages/codegen` — private generators run via tsx: `gen-registry`, `gen-types`,
   `gen-docs`, `gen-skills`, `fetch-spec`, plus the offline Agent Plugins validator.

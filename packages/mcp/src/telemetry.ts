@@ -66,7 +66,19 @@ export type TelemetryEvent = "server_start" | "tool_call" | "startup_failed";
  * The privacy contract's fixed vocabulary of startup_failed reasons — widening
  * this to `string` would let a variable's name or value ship in a ping.
  */
-export type StartupFailedReason = "missing_token" | "invalid_config";
+export type StartupFailedReason =
+  | "missing_token"
+  // Malformed env variable or command-line arguments.
+  | "invalid_config"
+  // --project-config: the saved project connection could not be loaded.
+  | "missing_binding"
+  | "missing_connection"
+  | "unsafe_storage"
+  | "unreadable_connection"
+  // --project-config: the connection loaded, but its store was not confirmed.
+  | "store_auth_failed"
+  | "store_check_failed"
+  | "store_mismatch";
 
 /** `tool` rides with tool_call; `reason` with tool_call (a TOOL_OUTCOMES constant) and startup_failed. */
 export interface EventFields {

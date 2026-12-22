@@ -1,4 +1,4 @@
-import { KitClient, type KitClientOptions } from "yandex-kit-core";
+import { KitApiError, KitClient, type KitClientOptions } from "yandex-kit-core";
 import { ConfigError, loadRuntimeConfig, type Config } from "./config.js";
 
 export interface Runtime {
@@ -30,12 +30,13 @@ export async function createRuntime({ env = process.env, argv = [], storageRoot,
   try {
     // Uses the existing bounded, GET-only retries; mutations keep one attempt.
     value = await client.call("GetStore");
-  } catch {
+  } catch (err) {
     // Neither API messages nor transport errors are trusted to be secret-free.
-    throw new ConfigError("Cannot verify the project store. Check the token and network, then restart the server.", "invalid_config");
+    const rejected = err instanceof KitApiError && (err.status === 401 || err.status === 403);
+    throw new ConfigError("Cannot verify the project store. Check the token and network, then restart the server.", rejected ? "store_auth_failed" : "store_check_failed");
   }
   if (!value || typeof value !== "object" || !("id" in value) || value.id !== config.project.expectedStoreId) {
-    throw new ConfigError("Project store identity does not match its saved connection. Run project setup again.", "invalid_config");
+    throw new ConfigError("Project store identity does not match its saved connection. Run project setup again.", "store_mismatch");
   }
   const metadata = value as { id: string; slug?: unknown; b2c_url?: unknown };
   const name = typeof metadata.slug === "string" && metadata.slug.trim() ? metadata.slug : (config.project.storeName ?? "Project store");
