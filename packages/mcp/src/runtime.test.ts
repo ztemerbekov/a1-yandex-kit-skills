@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -11,6 +11,10 @@ import { createRuntime } from "./runtime.js";
 import { createMcpServer } from "./server.js";
 
 const id = "11111111-1111-4111-8111-111111111111";
+interface SavedProject {
+  storageRoot: string;
+  binding: string;
+}
 async function fixture(t: { after: (fn: () => Promise<void>) => void }) {
   const dir = await mkdtemp(join(tmpdir(), "kit-runtime-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -68,11 +72,17 @@ test("project runtime ignores inherited token/base URL and pins one verified cli
 
 test("missing, malformed and unsupported project arguments fail closed before requests or env fallback", async (t) => {
   const { dir, storageRoot } = await fixture(t);
-  for (const argv of [["--project-config", join(dir, "missing")], ["--project-config"], ["--project-config", "relative.json"], ["--project-config", "/tmp/a", "--project-config", "/tmp/b"], ["--unknown"]]) {
+  for (const [argv, reason] of [
+    [["--project-config", join(dir, "missing")], "missing_binding"],
+    [["--project-config"], "invalid_config"],
+    [["--project-config", "relative.json"], "invalid_config"],
+    [["--project-config", "/tmp/a", "--project-config", "/tmp/b"], "invalid_config"],
+    [["--unknown"], "invalid_config"],
+  ] as const) {
     let calls = 0;
     await assert.rejects(createRuntime({ env: { YANDEX_KIT_TOKEN: "inherited-private" }, argv, storageRoot, clientOptions: { fetchImpl: async () => { calls++; return response({}); } } }), (err: unknown) => {
       assert.ok(err instanceof ConfigError);
-      assert.equal(err.reason, "invalid_config");
+      assert.equal(err.reason, reason);
       assert.equal(String(err).includes("inherited-private"), false);
       return true;
     });
@@ -80,7 +90,38 @@ test("missing, malformed and unsupported project arguments fail closed before re
   }
 });
 
-for (const failure of ["mismatch", "auth", "network", "malformed"] as const) {
+test("each broken saved connection reports its own startup reason before any request", async (t) => {
+  const cases: [string, (project: SavedProject) => Promise<unknown>][] = [
+    ["missing_connection", ({ storageRoot }) => rm(join(storageRoot, `${id}.json`))],
+    ["missing_connection", ({ storageRoot }) => rm(storageRoot, { recursive: true })],
+    ["unreadable_connection", ({ storageRoot }) => writeFile(join(storageRoot, `${id}.json`), "{not json")],
+    ["unreadable_connection", ({ binding }) => writeFile(binding, JSON.stringify({ version: 2, connection_id: id }))],
+  ];
+  // Windows replaces the file's ACL instead of checking mode bits.
+  if (process.platform !== "win32") cases.push(["unsafe_storage", ({ storageRoot }) => chmod(join(storageRoot, `${id}.json`), 0o644)]);
+  for (const [reason, damage] of cases) {
+    const files = await fixture(t);
+    await damage(files);
+    let calls = 0;
+    await assert.rejects(createRuntime({ env: {}, argv: ["--project-config", files.binding], storageRoot: files.storageRoot, clientOptions: { fetchImpl: async () => { calls++; return response({}); } } }), (err: unknown) => {
+      assert.ok(err instanceof ConfigError);
+      assert.equal(err.reason, reason);
+      return true;
+    });
+    assert.equal(calls, 0);
+  }
+});
+
+test("a relative YANDEX_KIT_CONNECTIONS_DIR is a config error, not a broken connection", async (t) => {
+  const { binding } = await fixture(t);
+  await assert.rejects(createRuntime({ env: { YANDEX_KIT_CONNECTIONS_DIR: "relative" }, argv: ["--project-config", binding] }), (err: unknown) => {
+    assert.ok(err instanceof ConfigError);
+    assert.equal(err.reason, "invalid_config");
+    return true;
+  });
+});
+
+for (const [failure, reason] of [["mismatch", "store_mismatch"], ["auth", "store_auth_failed"], ["forbidden", "store_auth_failed"], ["network", "store_check_failed"], ["malformed", "store_mismatch"]] as const) {
   test(`project identity gate blocks ${failure} and redacts untrusted errors`, async (t) => {
     const { storageRoot, binding } = await fixture(t);
     let calls = 0;
@@ -88,11 +129,12 @@ for (const failure of ["mismatch", "auth", "network", "malformed"] as const) {
       calls++;
       if (failure === "network") throw new Error("project-private leaked by transport");
       if (failure === "auth") return response({ code: "AUTHENTICATION_ERROR", message: "project-private" }, 401);
+      if (failure === "forbidden") return response({ code: "FORBIDDEN", message: "project-private" }, 403);
       return response(failure === "mismatch" ? { id: "store-B", slug: "Other", b2c_url: "https://other.example" } : {});
     };
     await assert.rejects(createRuntime({ env: {}, argv: ["--project-config", binding], storageRoot, clientOptions: { fetchImpl, maxRetries: 1, retryBaseMs: 1 } }), (err: unknown) => {
       assert.ok(err instanceof ConfigError);
-      assert.equal(err.reason, "invalid_config");
+      assert.equal(err.reason, reason);
       assert.equal(String(err).includes("project-private"), false);
       return true;
     });

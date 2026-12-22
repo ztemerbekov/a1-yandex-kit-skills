@@ -83,6 +83,21 @@ function projectConfigArgument(argv: readonly string[]): string | undefined {
   return argv[1];
 }
 
+/** Maps storage codes to the telemetry vocabulary; the rest means the saved files cannot be read or parsed. */
+function storageReason(err: unknown): StartupFailedReason {
+  const code = err instanceof ConnectionStorageError ? err.code : undefined;
+  switch (code) {
+    case "missing_binding":
+    case "missing_connection":
+    case "unsafe_storage":
+      return code;
+    case "invalid_path": // YANDEX_KIT_CONNECTIONS_DIR is not absolute
+      return "invalid_config";
+    default:
+      return "unreadable_connection";
+  }
+}
+
 export async function loadRuntimeConfig(
   env: NodeJS.ProcessEnv = process.env,
   argv: readonly string[] = [],
@@ -103,6 +118,6 @@ export async function loadRuntimeConfig(
     });
   } catch (err) {
     if (err instanceof ConfigError) throw err;
-    throw new ConfigError(err instanceof ConnectionStorageError ? err.message : "Cannot load project connection. Run project setup again.", "invalid_config");
+    throw new ConfigError(err instanceof ConnectionStorageError ? err.message : "Cannot load project connection. Run project setup again.", storageReason(err));
   }
 }
