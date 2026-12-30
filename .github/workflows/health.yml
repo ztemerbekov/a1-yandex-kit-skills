@@ -82,7 +82,8 @@ jobs:
 
   smoke:
     runs-on: ubuntu-latest
-    if: github.repository == 'ztemerbekov/a1-yandex-kit-skills'
+    # Main only: a manual run on a branch would hand the token to unreviewed code.
+    if: github.repository == 'ztemerbekov/a1-yandex-kit-skills' && github.ref == 'refs/heads/main'
     environment: live-smoke
     steps:
       - name: Check whether the YANDEX_KIT_TOKEN secret is set
