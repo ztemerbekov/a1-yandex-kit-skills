@@ -118,9 +118,10 @@ Release steps: [docs/PUBLISHING.md](docs/PUBLISHING.md).
 - **No sandbox** — every call hits a live production store. `smoke` is read-only by
   design; write paths are exercised by mocked tests and by `npm run e2e`, which is
   gated behind `YANDEX_KIT_E2E_WRITE=1` and must only ever get a TEST store token:
-  created products cannot be deleted (the API has no such operation). CI (PRs and
-  pushes to main) runs e2e with the `YANDEX_KIT_TOKEN` secret — that secret must
-  hold the TEST store token, never a production one.
+  created products cannot be deleted (the API has no such operation). CI never runs e2e
+  and sees no secrets. The manual `live-e2e.yml` workflow does, with the TEST store
+  token; start it only with the owner's explicit approval, before releasing a change
+  to a write path.
 
 ## Agent skills
 
