@@ -68,7 +68,35 @@ function normalizeTomlTableName(name) {
   return parseTomlDottedKey(name)?.join(".") ?? name.trim();
 }
 
-function validTomlValue(raw, configPath) {
+// Codex writes HTTP transport headers as flat TOML tables of strings.
+// Only consume separators outside the quoted key and value.
+function validInlineHeaders(value) {
+  if (!value.endsWith("}")) return false;
+  const body = value.slice(1, -1).trim();
+  if (!body) return true;
+  const quoted = /"(?:[^"\\\x00-\x08\x0a-\x1f\x7f]|\\(?:["\\btnfr]|u[\da-fA-F]{4}))*"|'[^'\x00-\x08\x0a-\x1f\x7f]*'/;
+  const pair = new RegExp(
+    "(" + quoted.source + "|[A-Za-z0-9_-]+)[ \\t]*=[ \\t]*(?:" + quoted.source + ")[ \\t]*",
+    "y",
+  );
+  const seen = new Set();
+  let pos = 0;
+  while (pos < body.length) {
+    pair.lastIndex = pos;
+    const match = pair.exec(body);
+    if (!match) return false;
+    const [key] = parseTomlDottedKey(match[1]) || [];
+    if (key === undefined || seen.has(key)) return false;
+    seen.add(key);
+    pos = pair.lastIndex;
+    if (pos === body.length) return true;
+    if (body[pos++] !== ",") return false;
+    while (body[pos] === " " || body[pos] === "\t") pos++;
+  }
+  return false;
+}
+
+function validTomlValue(raw, configPath, inlineHeaders = false) {
   const value = stripCommentOutsideQuotes(raw, configPath, "TOML").trim();
   if (!value) return false;
   if (value.startsWith('"')) {
@@ -93,7 +121,7 @@ function validTomlValue(raw, configPath) {
       return false;
     }
   }
-  if (value.startsWith("{")) return false;
+  if (value.startsWith("{")) return inlineHeaders && validInlineHeaders(value);
   return (
     /^(?:true|false)$/.test(value) ||
     /^[+-]?(?:inf|nan)$/.test(value) ||
@@ -135,6 +163,7 @@ function validateTomlSubset(content, configPath) {
   const chunks = splitToml(content, configPath);
   const tables = new Set();
   for (const chunk of chunks) {
+    let mcpServerTable = false;
     if (chunk.header) {
       const header = chunk.header.match(
         /^\s*(\[\[?)(.+?)(\]\]?)(?:\s*#.*)?$/,
@@ -152,6 +181,7 @@ function validateTomlSubset(content, configPath) {
         );
       }
       const tableId = JSON.stringify(tableParts);
+      mcpServerTable = !chunk.array && tableParts.length === 2 && tableParts[0] === "mcp_servers";
       if (!chunk.array && tables.has(tableId)) {
         throw new SetupError(
           `Cannot safely update duplicate TOML table [${chunk.name}] at ${configPath}.`,
@@ -165,7 +195,9 @@ function validateTomlSubset(content, configPath) {
     for (const line of chunk.body) {
       if (!line.trim() || /^\s*#/.test(line)) continue;
       const assignment = splitTomlAssignment(line);
-      if (!assignment || !validTomlValue(assignment.value, configPath)) {
+      const inlineHeaders = mcpServerTable && assignment?.keyParts.length === 1 &&
+        ["http_headers", "env_http_headers"].includes(assignment.keyParts[0]);
+      if (!assignment || !validTomlValue(assignment.value, configPath, inlineHeaders)) {
         throw new SetupError(
           `Cannot safely parse TOML config at ${configPath}: unsupported or invalid assignment.`,
           "MALFORMED_CONFIG",

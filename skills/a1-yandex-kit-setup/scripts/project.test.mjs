@@ -34,6 +34,31 @@ test('Codex and Claude default to project; other clients and explicit user keep 
     assert.equal(resolveAdapter({ client: 'codex', scope: 'user', home, env: {} }).scope, 'user');
     assert.equal(adapter('cursor').scope, 'user');
 }));
+test('Codex project setup preserves inline HTTP header maps on unrelated servers', async () => fixture(async ({ adapter, options }) => {
+    const a = adapter('codex');
+    const original = [
+        '[mcp_servers.docs]',
+        'url = "https://docs.example/mcp"',
+        'http_headers = { "X-Example" = "value, with # and =", Accept = \'text/plain\' } # local setting',
+        'env_http_headers = { Authorization = "DOCS_AUTH" }',
+        '',
+    ].join('\n');
+    await mkdir(path.dirname(a.userConfigPath), { recursive: true });
+    await writeFile(a.userConfigPath, original);
+    await configureAdapter(a, options('one'));
+    assert.equal((await inspectAdapter(a)).configured, true);
+    assert.equal(await readFile(a.userConfigPath, 'utf8'), original);
+    assert.ok(!(await readFile(a.configPath, 'utf8')).includes('X-Example'));
+}));
+test('Codex rejects malformed inline header maps before writing the project binding', async () => fixture(async ({ adapter, options, storage }) => {
+    const a = adapter('codex');
+    await mkdir(path.dirname(a.userConfigPath), { recursive: true });
+    for (const map of ['{ X = "one", "X" = "two" }', '{ X = 2 }', '{ X = "one", }']) {
+        await writeFile(a.userConfigPath, '[mcp_servers.docs]\nhttp_headers = ' + map + '\n');
+        await assert.rejects(configureAdapter(a, options('one')), { code: 'MALFORMED_CONFIG' });
+        await assert.rejects(storage.readBinding(a.bindingPath), { code: 'missing_binding' });
+    }
+}));
 test('four projects retain different private stores; both agents reuse binding and setup is idempotent', async () => fixture(async ({ adapter, options, storage }) => {
     const ids = [];
     for (let i = 0; i < 4; i++) {
