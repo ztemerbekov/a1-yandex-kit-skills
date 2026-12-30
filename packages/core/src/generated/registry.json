@@ -1,7 +1,7 @@
 {
   "specTitle": "Yandex KITᵝ API",
   "specVersion": "1.0.0",
-  "opsCount": 209,
+  "opsCount": 211,
   "ops": {
     "GetCategories": {
       "id": "GetCategories",
@@ -1718,6 +1718,36 @@
       "requestContentType": "application/json",
       "requestSchemaRef": "#/components/schemas/GenerateOrderWaybillsRequest",
       "responseSchemaRef": "#/components/schemas/OrderWaybillCollection",
+      "paginated": false,
+      "itemsProp": null
+    },
+    "BulkCancelOrders": {
+      "id": "BulkCancelOrders",
+      "method": "post",
+      "path": "/v1/orders/cancel",
+      "tag": "Заказы",
+      "summaryRu": "Массовая отмена заказов",
+      "descriptionRu": "Запускает отмену заказов. Статус заказа может измениться уже после ответа.\n\nОперация неатомарна: ошибка по одному заказу не мешает обработке остальных.\nВ этом случае метод возвращает `400` и перечисляет в `errors` только заказы с ошибками.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BulkCancelOrdersRequest",
+      "responseSchemaRef": null,
+      "paginated": false,
+      "itemsProp": null
+    },
+    "BulkConfirmOrders": {
+      "id": "BulkConfirmOrders",
+      "method": "post",
+      "path": "/v1/orders/confirm",
+      "tag": "Заказы",
+      "summaryRu": "Массовое подтверждение заказов",
+      "descriptionRu": "Если не удалось запросить подтверждение отдельных заказов, метод возвращает `400` и перечисляет\nтолько эти заказы в `errors`.",
+      "pathParams": [],
+      "queryParams": [],
+      "requestContentType": "application/json",
+      "requestSchemaRef": "#/components/schemas/BulkConfirmOrdersRequest",
+      "responseSchemaRef": null,
       "paginated": false,
       "itemsProp": null
     },

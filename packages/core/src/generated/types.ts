@@ -1434,6 +1434,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orders/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Массовая отмена заказов
+         * @description Запускает отмену заказов. Статус заказа может измениться уже после ответа.
+         *
+         *     Операция неатомарна: ошибка по одному заказу не мешает обработке остальных.
+         *     В этом случае метод возвращает `400` и перечисляет в `errors` только заказы с ошибками.
+         */
+        post: operations["BulkCancelOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Массовое подтверждение заказов
+         * @description Если не удалось запросить подтверждение отдельных заказов, метод возвращает `400` и перечисляет
+         *     только эти заказы в `errors`.
+         */
+        post: operations["BulkConfirmOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orders/{id}": {
         parameters: {
             query?: never;
@@ -3814,13 +3858,14 @@ export interface components {
         BulkOperationError: components["schemas"]["Error"] & {
             errors?: components["schemas"]["BulkOperationItemError"][];
         };
-        /** @description Ошибка обработки одного элемента массовой операции. Для обновления slug передаётся product_card_id, для обновления цен и остатков — variant_id, для настроек отображения — product_id и characteristic_id. */
+        /** @description Ошибка обработки одного элемента массовой операции. Для обновления slug передаётся product_card_id, для обновления цен и остатков — variant_id, для настроек отображения — product_id и characteristic_id, для отмены и подтверждения заказов — `order_id`. */
         BulkOperationItemError: {
             product_id?: components["schemas"]["ProductID"];
             characteristic_id?: components["schemas"]["CharacteristicID"];
             product_card_id?: components["schemas"]["ProductCardID"];
             variant_id?: components["schemas"]["VariantID"];
             warehouse_id?: components["schemas"]["WarehouseID"];
+            order_id?: components["schemas"]["OrderID"];
             /**
              * @description Код ошибки элемента:
              *     - `VARIANT_NOT_FOUND` — товар не найден.
@@ -3840,6 +3885,13 @@ export interface components {
              *     - `INVALID_FILE_TYPE` — файл не является изображением.
              *     - `INVALID_DISPLAY_TYPE` — некорректный режим отображения.
              *     - `INVALID_DISPLAY_VALUE` — некорректное или повторяющееся значение характеристики.
+             *     - `NOT_FOUND` — заказ не найден.
+             *     - `ORDER_STATUS_BLOCKS_CANCELLATION` — заказ в статусе `COMPLETED` или `FROZEN`.
+             *     - `DELIVERY_BLOCKS_CANCELLATION` — служба доставки не разрешает отменить хотя бы одну часть заказа.
+             *       Для заказов в статусах `NEW`, `PENDING_PAYMENT` и `WAIT_FOR_CONFIRMATION` доставка не проверяется.
+             *     - `ORDER_STATUS_BLOCKS_CONFIRMATION` — заказ не ожидает подтверждения продавцом.
+             *     - `TEMPORARY_ERROR` — временный сбой или таймаут. Команда могла быть принята.
+             *       Проверьте статус заказа перед повторной отправкой.
              * @example VARIANT_NOT_FOUND
              */
             code: string;
@@ -5249,6 +5301,17 @@ export interface components {
          * @enum {string}
          */
         FeedType: "ICML" | "YML" | "YML_GOODS";
+        BulkCancelOrdersRequest: {
+            /** @description ID заказов. */
+            order_ids: components["schemas"]["OrderID"][];
+        };
+        BulkConfirmOrdersRequest: {
+            /**
+             * @description ID заказов в статусе `WAIT_FOR_CONFIRMATION`. Если ID повторяется, метод пропускает
+             *     все его вхождения и возвращает для него одну ошибку `DUPLICATE_ITEM`.
+             */
+            order_ids: components["schemas"]["OrderID"][];
+        };
         /** @description Список идентификаторов заказов. */
         OrderIDCollection: {
             /** @description Список идентификаторов заказов. */
@@ -13664,6 +13727,115 @@ export interface operations {
             };
             /** @description Сервис временно недоступен. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    BulkCancelOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkCancelOrdersRequest"];
+            };
+        };
+        responses: {
+            /** @description Команды отмены приняты для всех заказов. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Если запрос некорректен, например, содержит больше 15 ID, метод не обрабатывает
+             *     заказы и возвращает ошибку без поля `errors`.
+             *
+             *     Если ошибка относится к отдельным заказам, в `errors` указаны их `order_id`,
+             *     коды и описания ошибок.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationError"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    BulkConfirmOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkConfirmOrdersRequest"];
+            };
+        };
+        responses: {
+            /** @description Команды подтверждения приняты для всех заказов. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Если запрос некорректен, например содержит больше 15 ID, метод не обрабатывает
+             *     заказы и возвращает ошибку без поля `errors`.
+             *     Если ошибка относится к отдельным заказам, в `errors` указаны их `order_id`,
+             *     коды и описания ошибок.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkOperationError"];
+                };
+            };
+            /** @description Не авторизован. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Внутренняя ошибка сервера. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

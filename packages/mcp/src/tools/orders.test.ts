@@ -12,15 +12,15 @@ interface RecordedCall {
   init: RequestInit | undefined;
 }
 
-async function setup(payload: unknown = { ok: true }) {
+async function setup(payload: unknown = { ok: true }, status = 200) {
   const calls: RecordedCall[] = [];
   const client = new KitClient({
     token: "t",
     rps: 1000,
     fetchImpl: (async (url: unknown, init?: RequestInit) => {
       calls.push({ url: String(url), init });
-      return new Response(JSON.stringify(payload), {
-        status: 200,
+      return new Response(status === 204 ? null : JSON.stringify(payload), {
+        status,
         headers: { "content-type": "application/json" },
       });
     }) as typeof fetch,
@@ -34,11 +34,13 @@ async function setup(payload: unknown = { ok: true }) {
   return { calls, mcp };
 }
 
-test("registers exactly the eleven order tools with correct annotations", async () => {
+test("registers exactly the thirteen order tools with correct annotations", async () => {
   const { mcp } = await setup();
   const { tools } = await mcp.listTools();
   const names = tools.map((t) => t.name).sort();
   assert.deepEqual(names, [
+    "bulk_cancel_orders",
+    "bulk_confirm_orders",
     "cancel_order",
     "complete_order_delivery",
     "confirm_order",
@@ -66,7 +68,53 @@ test("registers exactly the eleven order tools with correct annotations", async 
       `${tool.name} readOnlyHint`,
     );
   }
+  assert.equal(tools.find((t) => t.name === "bulk_cancel_orders")?.annotations?.destructiveHint, true);
 });
+
+const BULK_ORDER_TOOLS = [
+  { name: "bulk_confirm_orders", path: "/v1/orders/confirm" },
+  { name: "bulk_cancel_orders", path: "/v1/orders/cancel" },
+];
+
+const orderId = (n: number) => `019b21d9-c5d9-777d-80bd-${String(n).padStart(12, "0")}`;
+
+for (const { name, path } of BULK_ORDER_TOOLS) {
+  test(`${name} posts the IDs once and maps 204 to ok`, async () => {
+    const { calls, mcp } = await setup(null, 204);
+    const order_ids = [orderId(1), orderId(2)];
+    const res = await mcp.callTool({ name, arguments: { order_ids } });
+    assert.deepEqual(res.content, [{ type: "text", text: '{"ok":true}' }]);
+    assert.equal(calls.length, 1);
+    assert.equal(new URL(calls[0]!.url).pathname, path);
+    assert.equal(calls[0]!.init?.method, "POST");
+    assert.deepEqual(JSON.parse(String(calls[0]!.init?.body)), { order_ids });
+  });
+
+  test(`${name} surfaces the failed orders of a partial 400 without a retry`, async () => {
+    const errors = [{ order_id: orderId(2), code: "NOT_FOUND", message: "Заказ не найден" }];
+    const { calls, mcp } = await setup({ code: "VALIDATION_ERROR", message: "partial", errors }, 400);
+    const res = (await mcp.callTool({ name, arguments: { order_ids: [orderId(1), orderId(2)] } })) as {
+      isError?: boolean;
+      content: { text: string }[];
+    };
+    assert.equal(res.isError, true);
+    assert.deepEqual(JSON.parse(res.content[0]!.text).errors, errors);
+    assert.equal(calls.length, 1);
+  });
+
+  test(`${name} rejects repeats, an empty list and more than 15 IDs before the network`, async () => {
+    const { calls, mcp } = await setup();
+    for (const order_ids of [
+      [orderId(1), orderId(1)],
+      [],
+      Array.from({ length: 16 }, (_, i) => orderId(i)),
+    ]) {
+      const res = (await mcp.callTool({ name, arguments: { order_ids } })) as { isError?: boolean };
+      assert.equal(res.isError, true, `${order_ids.length} ids`);
+    }
+    assert.equal(calls.length, 0);
+  });
+}
 
 test("list_orders passes page through and clamps per_page to 100", async () => {
   const { calls, mcp } = await setup({ orders: [], total_count: 0 });

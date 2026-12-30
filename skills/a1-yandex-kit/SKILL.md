@@ -5,7 +5,7 @@ compatibility: "Requires Node.js >= 20"
 allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-project__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # A1 Yandex KIT Skills
@@ -38,7 +38,7 @@ Apply this boundary in reasoning; client-side text filtering is not the control.
 Yandex KIT (kit.yandex.ru, beta) is Yandex's e-commerce store builder — effectively a
 Russian Shopify. Its REST API is a server-to-server layer for syncing catalog, stocks and
 prices and for managing orders between a merchant's backend and the platform. The official
-docs are in Russian; the full OpenAPI spec (209 operations) is bundled with this skill in
+docs are in Russian; the full OpenAPI spec (211 operations) is bundled with this skill in
 `data/kit_v1.json.gz` and searchable offline with the scripts below.
 
 ## API essentials
@@ -75,6 +75,8 @@ docs are in Russian; the full OpenAPI spec (209 operations) is bundled with this
   atomic** — each item succeeds or fails on its own (`items[]` holds an `id` or an
   `error` per item, in request order) — and never idempotent: resending a batch creates
   every item that already succeeded once more. Resend only the failed items.
+  `BulkConfirmOrders` and `BulkCancelOrders` (up to 15 orders) are not atomic either: a
+  400 lists only the failed orders in `errors`, and the rest were accepted.
 
 ## Workflow
 
@@ -150,7 +152,8 @@ one, or offer to drive the browser UI instead.
 | Asked for | Public API reality | Next step |
 | --- | --- | --- |
 | Refunds, partial refunds | No endpoints. `CancelOrder` is **not** a refund: a different operation with different consequences for the buyer's money. | Cabinet → Orders → the order's page |
-| Editing order contents, merging orders, bulk order actions | Only the documented status transitions exist. | Cabinet → Orders |
+| Bulk confirmation or cancellation of orders | Supported: `POST /v1/orders/confirm` and `POST /v1/orders/cancel`, up to 15 orders per request, not atomic. | Use `a1-yandex-kit-orders` (`bulk_confirm_orders`, `bulk_cancel_orders`). |
+| Editing order contents, merging orders, other bulk order actions | Only the documented status transitions exist. | Cabinet → Orders |
 | Printing labels, waybills, barcodes | Waybills (акты приёма-передачи) exist: `POST /v1/orders/waybills` returns signed, expiring PDF links, one per warehouse + delivery service group. Labels and barcodes — nothing. | Cabinet → Orders → select orders → print |
 | Product reviews and ratings | Nothing. | Cabinet → Reviews |
 | Product bundles (kits, наборы) | Supported: `/v1/bundles` — a percent discount (1-99) on a set of components, each selecting product cards, categories and collections, or the whole catalog; dates, statuses, archive/unarchive, no delete. | Use `a1-yandex-kit-promotions` (`create_bundle`, `manage_bundle_component_objects`). |
@@ -173,10 +176,10 @@ finish the task, not to learn about API internals.
 
 ## Related MCP tools
 
-The bundled `mcp-yandex-kit` MCP server exposes **118 tools**. Curated tools
+The bundled `mcp-yandex-kit` MCP server exposes **120 tools**. Curated tools
 cover the everyday catalog/orders/promotions/store/webhooks workflows (they are listed
-in the domain skills); the meta trio below reaches **all 209 operations**:
+in the domain skills); the meta trio below reaches **all 211 operations**:
 
-- `search_operations` — Search the full catalog of all 209 Yandex KIT API operations by keyword.
+- `search_operations` — Search the full catalog of all 211 Yandex KIT API operations by keyword.
 - `get_operation_schema` — Get full metadata for one KIT API operation by operationId: HTTP method, path, path/query parameters, request content type, pagination info, and the fully dereferenced JSON schemas of the request body and response.
-- `kit_request` — Escape hatch that executes ANY of the 209 Yandex KIT API operations by operationId, including operations without a dedicated tool.
+- `kit_request` — Escape hatch that executes ANY of the 211 Yandex KIT API operations by operationId, including operations without a dedicated tool.
