@@ -2,7 +2,7 @@
 
 # A1 Yandex KIT MCP — Tool Reference
 
-The `mcp-yandex-kit` MCP server exposes **118 tools** for the Yandex KIT e-commerce API. Curated tools cover the everyday catalog, order and promotions workflows; the meta trio — `search_operations`, `get_operation_schema` and `kit_request` — reaches all 209 API operations, including those without a dedicated tool.
+The `mcp-yandex-kit` MCP server exposes **120 tools** for the Yandex KIT e-commerce API. Curated tools cover the everyday catalog, order and promotions workflows; the meta trio — `search_operations`, `get_operation_schema` and `kit_request` — reaches all 211 API operations, including those without a dedicated tool.
 
 ## Alerts (`alerts.ts`)
 
@@ -107,9 +107,9 @@ The `mcp-yandex-kit` MCP server exposes **118 tools** for the Yandex KIT e-comme
 
 | Tool | Read-only | Description |
 | --- | --- | --- |
-| `search_operations` | yes | Search the full catalog of all 209 Yandex KIT API operations by keyword. |
+| `search_operations` | yes | Search the full catalog of all 211 Yandex KIT API operations by keyword. |
 | `get_operation_schema` | yes | Get full metadata for one KIT API operation by operationId: HTTP method, path, path/query parameters, request content type, pagination info, and the fully dereferenced JSON schemas of the request body and response. |
-| `kit_request` | no | Escape hatch that executes ANY of the 209 Yandex KIT API operations by operationId, including operations without a dedicated tool. |
+| `kit_request` | no | Escape hatch that executes ANY of the 211 Yandex KIT API operations by operationId, including operations without a dedicated tool. |
 
 ## Orders (`orders.ts`)
 
@@ -118,7 +118,9 @@ The `mcp-yandex-kit` MCP server exposes **118 tools** for the Yandex KIT e-comme
 | `list_orders` | yes | List orders of the store (paginated), newest first by default. |
 | `get_order` | yes | Get a single order by its ID, including line items (items[].name is the product name at order time), delivery chunks, payment and status. |
 | `confirm_order` | no | Confirm an order. |
+| `bulk_confirm_orders` | no | Confirm up to 15 orders in one request. |
 | `cancel_order` | no | Cancel an order. |
+| `bulk_cancel_orders` | no | Cancel up to 15 orders in one request. |
 | `complete_order_delivery` | no | Mark the delivery of an order as fully completed. |
 | `set_order_marking_codes` | no | Write «Честный знак» (Chestny ZNAK) marking codes onto order items, or remove them. |
 | `get_order_addons` | yes | List additional services (addons) attached to an order by the order ID; each addon carries its own status (NEW, ACTIVE — in progress, DONE, CANCELLED). |
@@ -229,7 +231,7 @@ The `mcp-yandex-kit` MCP server exposes **118 tools** for the Yandex KIT e-comme
 
 ## Operation coverage
 
-**135 of 209 operations** have dedicated tools. The remaining 74 operations below are reachable via `kit_request` (discover them with `search_operations`, inspect with `get_operation_schema`).
+**137 of 211 operations** have dedicated tools. The remaining 74 operations below are reachable via `kit_request` (discover them with `search_operations`, inspect with `get_operation_schema`).
 
 ### Бейджи
 

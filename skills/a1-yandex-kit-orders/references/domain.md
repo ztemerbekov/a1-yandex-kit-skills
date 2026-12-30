@@ -9,7 +9,18 @@ delivery automation is off), write «Честный знак» marking codes ont
 (`POST /v1/orders/{id}/marking-codes` — one code per item, null removes a code), and read
 the attached additional services (addons), customer records and gift cards. An order has no read/unread flag, so «непросмотренные
 заказы» cannot be found through the API, and `CancelOrder` takes only the order ID: KIT
-stores no cancellation reason. A customer record also carries the marketing-consent pair
+stores no cancellation reason.
+
+Several orders at once: `POST /v1/orders/confirm` (`bulk_confirm_orders`) and
+`POST /v1/orders/cancel` (`bulk_cancel_orders`) take up to **15 order IDs** and are **not
+atomic**. 204 means the command was accepted for every order. A 400 with `errors` names only
+the failed orders by `order_id`; the others were accepted, so never resend the whole batch.
+A 400 without `errors` means nothing was processed. After `TEMPORARY_ERROR` read the order's
+status first: the command may have been accepted. Cancellation finishes asynchronously, so the
+status can change after the response. In a confirmation, a repeated ID is skipped entirely and
+reported as `DUPLICATE_ITEM`; the MCP tools reject repeats before sending.
+
+A customer record also carries the marketing-consent pair
 `agreement_for_promo` + `agreement_at` — read it before adding anyone to a mailing list
 and mirror it into your CRM — and, since the 2026-10-02 release, `birth_date`: read-only
 (`UpdateCustomer` has no such field), present only when the buyer entered it, and personal

@@ -1,11 +1,11 @@
 ---
 name: a1-yandex-kit-orders
-description: "Manage orders in a Yandex KIT store over its REST API: orders and their statuses, customers, gift cards, additional services (addons) and delivery documents (waybills, parcel labels). Use when listing, confirming or cancelling KIT orders, printing delivery labels, or when looking up customers, their orders or gift cards. Russian triggers include: «покажи заказы», «подтверди заказ», «отмени заказ», «что с заказом», «найди клиента», «выгрузи заказы за неделю», «распечатай ярлык»."
+description: "Manage orders in a Yandex KIT store over its REST API: orders and their statuses, customers, gift cards, additional services (addons) and delivery documents (waybills, parcel labels). Use when listing, confirming or cancelling KIT orders, printing delivery labels, or when looking up customers, their orders or gift cards. Russian triggers include: «покажи заказы», «подтверди заказ», «отмени заказ», «подтверди все новые заказы», «что с заказом», «найди клиента», «выгрузи заказы за неделю», «распечатай ярлык»."
 compatibility: "Requires Node.js >= 20"
 allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-project__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__* Bash(node scripts/search_docs.mjs:*) Bash(node scripts/validate.mjs:*)
 metadata:
   author: Aleksandr Kovalko
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # A1 Yandex KIT — Orders
@@ -40,8 +40,8 @@ Covers the order-management domain of the Yandex KIT e-commerce API — tags: З
 through the API you list and inspect them, confirm or cancel them, and read customers,
 gift cards and addons, and print delivery documents. Read
 [`references/domain.md`](references/domain.md) before
-acting: delivery completion, labels and waybills, marking codes, which address field to
-read and the marketing-consent pair live there.
+acting: bulk confirmation and cancellation, delivery completion, labels and waybills, marking
+codes, which address field to read and the marketing-consent pair live there.
 
 ## Workflow
 
@@ -99,19 +99,21 @@ Load only the page the task needs:
   identifiers, content types, lifecycle rules and edge cases. Read it before
   planning any write.
 - [`references/endpoints.md`](references/endpoints.md) — the full operation
-  tables of this domain (28 operations: method, path, operationId,
+  tables of this domain (30 operations: method, path, operationId,
   Russian summary). Load it when you need an exact path or operationId.
 
 ## Related MCP tools
 
 Curated `mcp-yandex-kit` tools for these tags (the server also exposes the meta trio —
 `search_operations`, `get_operation_schema`, `kit_request` — reaching all
-209 operations):
+211 operations):
 
 - `list_orders` — List orders of the store (paginated), newest first by default.
 - `get_order` — Get a single order by its ID, including line items (items[].name is the product name at order time), delivery chunks, payment and status.
 - `confirm_order` — Confirm an order.
+- `bulk_confirm_orders` — Confirm up to 15 orders in one request.
 - `cancel_order` — Cancel an order.
+- `bulk_cancel_orders` — Cancel up to 15 orders in one request.
 - `complete_order_delivery` — Mark the delivery of an order as fully completed.
 - `set_order_marking_codes` — Write «Честный знак» (Chestny ZNAK) marking codes onto order items, or remove them.
 - `get_order_addons` — List additional services (addons) attached to an order by the order ID; each addon carries its own status (NEW, ACTIVE — in progress, DONE, CANCELLED).

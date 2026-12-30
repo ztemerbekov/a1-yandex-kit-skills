@@ -2,7 +2,7 @@
 
 # A1 Yandex KIT — Orders — endpoints
 
-## Endpoints (28 operations)
+## Endpoints (30 operations)
 
 ### Заказы
 
@@ -11,6 +11,8 @@
 | GET | `/v1/customers/{customer_id}/orders` | `GetOrdersByCustomerId` | Получение списка заказов по ID клиента |
 | GET | `/v1/orders` | `GetOrders` | Получение списка заказов |
 | POST | `/v1/orders/waybills` | `GenerateOrderWaybills` | Получение накладных для частей заказов |
+| POST | `/v1/orders/cancel` | `BulkCancelOrders` | Массовая отмена заказов |
+| POST | `/v1/orders/confirm` | `BulkConfirmOrders` | Массовое подтверждение заказов |
 | GET | `/v1/orders/{id}` | `GetOrderById` | Получение заказа по ID |
 | GET | `/v1/orders/{id}/addons` | `GetOrderAddons` | Получение списка услуг заказа |
 | POST | `/v1/orders/{id}/confirm` | `ConfirmOrder` | Подтверждение заказа |

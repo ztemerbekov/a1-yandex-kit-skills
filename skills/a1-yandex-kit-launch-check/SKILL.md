@@ -4,7 +4,7 @@ description: "Use for a Yandex KIT store launch-readiness review: «Можно �
 allowed-tools: mcp__a1-yandex-kit__* mcp__a1-yandex-kit-project__* mcp__a1-yandex-kit-global__* mcp__yandex-kit__*
 metadata:
   author: Zinnur Temerbekov
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # A1 Yandex KIT Launch Check

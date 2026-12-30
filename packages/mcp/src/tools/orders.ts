@@ -8,14 +8,28 @@ import {
   CSV_FIELDS_DESCRIPTION,
   CSV_FORMAT_DESCRIPTION,
   csvListResult,
+  DESTRUCTIVE,
   fail,
   ok,
   READ_ONLY,
   REDACT_PARAM_DESCRIPTION,
   redactPii,
+  repeated,
+  repeatedFailure,
   validationFailure,
   withCoverage,
 } from "../util.js";
+
+const BULK_ORDER_DESCRIPTION =
+  "NOT atomic: orders that fail do not stop the rest. {\"ok\":true} means the command was accepted " +
+  "for every order. An error with `errors` names ONLY the failed orders (order_id, code, message); " +
+  "the command was accepted for every order missing from that list, so never resend the whole batch. " +
+  "An error without `errors` and with status 400 means nothing was processed. TEMPORARY_ERROR may " +
+  "hide an accepted command: check that order with get_order before sending it again. " +
+  "A repeated ID is rejected before the request is sent.";
+
+const orderIdsSchema = (what: string) =>
+  z.array(z.string()).min(1).max(15).describe(`${what}, 1-15 UUIDs without repeats.`);
 
 export function registerOrderTools(server: McpServer, client: KitClient): void {
   server.registerTool(
@@ -156,6 +170,32 @@ export function registerOrderTools(server: McpServer, client: KitClient): void {
   );
 
   server.registerTool(
+    "bulk_confirm_orders",
+    {
+      title: "Bulk confirm orders",
+      description:
+        "Confirm up to 15 orders in one request. Every order must be in the WAIT_FOR_CONFIRMATION " +
+        "status, otherwise it fails with ORDER_STATUS_BLOCKS_CONFIRMATION. " +
+        BULK_ORDER_DESCRIPTION,
+      inputSchema: {
+        order_ids: orderIdsSchema("IDs of the orders to confirm"),
+      },
+    },
+    async ({ order_ids }) => {
+      const dupes = repeated(order_ids);
+      if (dupes.length > 0) return repeatedFailure("order", dupes, "DUPLICATE_ORDER_ID");
+      const body = { order_ids };
+      const check = validateRequestBody("BulkConfirmOrders", body);
+      if (!check.valid) return validationFailure(check.errors);
+      try {
+        return ok(await client.call("BulkConfirmOrders", { body }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
     "cancel_order",
     {
       title: "Cancel order",
@@ -179,6 +219,36 @@ export function registerOrderTools(server: McpServer, client: KitClient): void {
     async ({ id }) => {
       try {
         return ok(await client.call("CancelOrder", { pathParams: { id } }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "bulk_cancel_orders",
+    {
+      title: "Bulk cancel orders",
+      description:
+        "Cancel up to 15 orders in one request. Confirm the exact list with the user first. " +
+        "Cancellation is asynchronous: an order's status may change after the response, so read it " +
+        "back with get_order. COMPLETED and FROZEN orders fail with ORDER_STATUS_BLOCKS_CANCELLATION; " +
+        "DELIVERY_BLOCKS_CANCELLATION means the delivery service refuses to cancel at least one part. " +
+        "KIT stores no cancellation reason. " +
+        BULK_ORDER_DESCRIPTION,
+      annotations: DESTRUCTIVE,
+      inputSchema: {
+        order_ids: orderIdsSchema("IDs of the orders to cancel"),
+      },
+    },
+    async ({ order_ids }) => {
+      const dupes = repeated(order_ids);
+      if (dupes.length > 0) return repeatedFailure("order", dupes, "DUPLICATE_ORDER_ID");
+      const body = { order_ids };
+      const check = validateRequestBody("BulkCancelOrders", body);
+      if (!check.valid) return validationFailure(check.errors);
+      try {
+        return ok(await client.call("BulkCancelOrders", { body }));
       } catch (e) {
         return fail(e);
       }

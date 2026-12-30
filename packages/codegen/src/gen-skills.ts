@@ -33,7 +33,7 @@ const OUT_DIR = fileURLToPath(new URL("../../../skills/", import.meta.url));
 const ICON_LARGE_PATH = fileURLToPath(new URL("../assets/icon-large.svg", import.meta.url));
 const ICON_SMALL_PATH = fileURLToPath(new URL("../assets/icon-small.svg", import.meta.url));
 
-const SKILL_VERSION = "2.0.0";
+const SKILL_VERSION = "2.1.0";
 const SKILL_AUTHOR = "Aleksandr Kovalko";
 const MERGE_PATCH_OPS = [
   "UpdateCategory",
@@ -92,8 +92,8 @@ function parseToolsMd(): Map<string, { name: string; description: string }[]> {
 
 const toolSections = parseToolsMd();
 const toolCount = [...toolSections.values()].reduce((sum, tools) => sum + tools.length, 0);
-if (toolCount !== 118) {
-  throw new Error(`Expected 118 MCP tools in docs/TOOLS.md, found ${toolCount} — update gen-skills.ts`);
+if (toolCount !== 120) {
+  throw new Error(`Expected 120 MCP tools in docs/TOOLS.md, found ${toolCount} — update gen-skills.ts`);
 }
 
 // ---------------------------------------------------------------------------
@@ -175,7 +175,9 @@ docs are in Russian; the full OpenAPI spec (${registry.opsCount} operations) is 
   \`BulkCreateProducts\` and \`BulkCreateVariants\` (up to 50 items) are the opposite: **not
   atomic** — each item succeeds or fails on its own (\`items[]\` holds an \`id\` or an
   \`error\` per item, in request order) — and never idempotent: resending a batch creates
-  every item that already succeeded once more. Resend only the failed items.`;
+  every item that already succeeded once more. Resend only the failed items.
+  \`BulkConfirmOrders\` and \`BulkCancelOrders\` (up to 15 orders) are not atomic either: a
+  400 lists only the failed orders in \`errors\`, and the rest were accepted.`;
 
 const ROUTER_DOMAIN_SKILLS = `## Domain skills
 
@@ -210,7 +212,8 @@ one, or offer to drive the browser UI instead.
 | Asked for | Public API reality | Next step |
 | --- | --- | --- |
 | Refunds, partial refunds | No endpoints. \`CancelOrder\` is **not** a refund: a different operation with different consequences for the buyer's money. | Cabinet → Orders → the order's page |
-| Editing order contents, merging orders, bulk order actions | Only the documented status transitions exist. | Cabinet → Orders |
+| Bulk confirmation or cancellation of orders | Supported: \`POST /v1/orders/confirm\` and \`POST /v1/orders/cancel\`, up to 15 orders per request, not atomic. | Use \`a1-yandex-kit-orders\` (\`bulk_confirm_orders\`, \`bulk_cancel_orders\`). |
+| Editing order contents, merging orders, other bulk order actions | Only the documented status transitions exist. | Cabinet → Orders |
 | Printing labels, waybills, barcodes | Waybills (акты приёма-передачи) exist: \`POST /v1/orders/waybills\` returns signed, expiring PDF links, one per warehouse + delivery service group. Labels and barcodes — nothing. | Cabinet → Orders → select orders → print |
 | Product reviews and ratings | Nothing. | Cabinet → Reviews |
 | Product bundles (kits, наборы) | Supported: \`/v1/bundles\` — a percent discount (1-99) on a set of components, each selecting product cards, categories and collections, or the whole catalog; dates, statuses, archive/unarchive, no delete. | Use \`a1-yandex-kit-promotions\` (\`create_bundle\`, \`manage_bundle_component_objects\`). |
@@ -529,14 +532,15 @@ ${DOMAIN_TRAILER}`,
       "KIT orders, printing delivery labels, or when looking up customers, their orders or " +
       "gift cards. " +
       "Russian triggers include: «покажи заказы», «подтверди заказ», «отмени заказ», " +
-      "«что с заказом», «найди клиента», «выгрузи заказы за неделю», «распечатай ярлык».",
+      "«подтверди все новые заказы», «что с заказом», «найди клиента», «выгрузи заказы за неделю», " +
+      "«распечатай ярлык».",
     overview: `Covers the order-management domain of the Yandex KIT e-commerce API — tags: Заказы,
 Клиенты, Подарочные карты, Услуги, Доставка. Orders are created by buyers on the storefront;
 through the API you list and inspect them, confirm or cancel them, and read customers,
 gift cards and addons, and print delivery documents. Read
 [\`references/domain.md\`](references/domain.md) before
-acting: delivery completion, labels and waybills, marking codes, which address field to
-read and the marketing-consent pair live there.`,
+acting: bulk confirmation and cancellation, delivery completion, labels and waybills, marking
+codes, which address field to read and the marketing-consent pair live there.`,
     domainDetails: `Orders are created by buyers on the storefront;
 through the API you list and inspect them, confirm or cancel them, close out their delivery
 (\`POST /v1/orders/{id}/delivery/complete\` — for pickup and the store's own delivery when
@@ -544,7 +548,18 @@ delivery automation is off), write «Честный знак» marking codes ont
 (\`POST /v1/orders/{id}/marking-codes\` — one code per item, null removes a code), and read
 the attached additional services (addons), customer records and gift cards. An order has no read/unread flag, so «непросмотренные
 заказы» cannot be found through the API, and \`CancelOrder\` takes only the order ID: KIT
-stores no cancellation reason. A customer record also carries the marketing-consent pair
+stores no cancellation reason.
+
+Several orders at once: \`POST /v1/orders/confirm\` (\`bulk_confirm_orders\`) and
+\`POST /v1/orders/cancel\` (\`bulk_cancel_orders\`) take up to **15 order IDs** and are **not
+atomic**. 204 means the command was accepted for every order. A 400 with \`errors\` names only
+the failed orders by \`order_id\`; the others were accepted, so never resend the whole batch.
+A 400 without \`errors\` means nothing was processed. After \`TEMPORARY_ERROR\` read the order's
+status first: the command may have been accepted. Cancellation finishes asynchronously, so the
+status can change after the response. In a confirmation, a repeated ID is skipped entirely and
+reported as \`DUPLICATE_ITEM\`; the MCP tools reject repeats before sending.
+
+A customer record also carries the marketing-consent pair
 \`agreement_for_promo\` + \`agreement_at\` — read it before adding anyone to a mailing list
 and mirror it into your CRM — and, since the 2026-10-02 release, \`birth_date\`: read-only
 (\`UpdateCustomer\` has no such field), present only when the buyer entered it, and personal
