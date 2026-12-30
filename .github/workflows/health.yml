@@ -5,7 +5,7 @@ name: Spec drift & live smoke health
 # - spec-drift: refetch the official OpenAPI spec and open/update a `spec-drift`
 #   issue if it changed. Drift is a report, not a failure - the job stays green.
 # - smoke: live READ-ONLY calls against the production API; runs only when the
-#   YANDEX_KIT_TOKEN repo secret is set. The `secrets` context is not available
+#   YANDEX_KIT_TOKEN secret is set (`live-smoke` environment, main only). The `secrets` context is not available
 #   in job-level `if:`, so the presence check reads the secret via step-level
 #   env; only that step and the smoke step itself see the token.
 # Never runs on pull_request, so the token secret is not exposed to PRs; both
@@ -83,6 +83,7 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     if: github.repository == 'ztemerbekov/a1-yandex-kit-skills'
+    environment: live-smoke
     steps:
       - name: Check whether the YANDEX_KIT_TOKEN secret is set
         id: token

@@ -1,0 +1,45 @@
+name: Live E2E
+
+# Live WRITES against the TEST store: every run leaves one product there forever
+# (the API can neither delete nor archive products). Manual start only, never on
+# PRs or pushes. Run it on a branch that changes write paths, before the release:
+#   gh workflow run live-e2e.yml --ref <branch>
+# YANDEX_KIT_TOKEN belongs in the `live-e2e` environment with required reviewers:
+# a repo-level secret is readable by any workflow edited in a branch.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Parallel runs would trip the store's rate limiter, and creates are not retried.
+concurrency:
+  group: e2e-live-store
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    if: github.repository == 'ztemerbekov/a1-yandex-kit-skills'
+    environment: live-e2e
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - name: Live E2E (writes to the test store)
+        env:
+          YANDEX_KIT_TOKEN: ${{ secrets.YANDEX_KIT_TOKEN }}
+          YANDEX_KIT_E2E_WRITE: "1"
+        run: |
+          if [ -z "$YANDEX_KIT_TOKEN" ]; then
+            echo "::error::YANDEX_KIT_TOKEN is not set in the live-e2e environment"
+            exit 1
+          fi
+          npm run e2e -w packages/mcp
